@@ -47,6 +47,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-12` | ADD becomes a quantity selector | Done |
 | `assignment-13` | Floating cart summary | Done |
 | `assignment-14` | Interactive cart screen | Done |
+| `assignment-15` | Hardened shopping flow | Done |
 
 ---
 
@@ -525,3 +526,70 @@ Schema: `category (1) ──< products (many)` via `products.category_id → cat
 | Confirm Clear Cart | Empty view, no footer, no checkout, floating bar hidden ([screenshot](docs/evidence/a14/cart-empty.png)) |
 | Back to the catalogue | Cleared products show ADD again |
 | Sync after Back | + on the cart screen → product card shows 2 and bar shows "2 items, ₹90.00" on the category and on Home |
+
+---
+
+## A15: Complete and harden the shopping flow (end of Set 3)
+
+**Cart state**
+
+```ts
+// The only cart state in the app, in CartProvider (src/context/CartContext.tsx), mounted once above the Stack:
+const [cartItems, setCartItems] = useState<CartItem[]>([]);
+type CartItem = { product: Product; count: number };   // one row per product.id
+```
+
+- `count` = units the shopper selected (from the cart).
+- `product.quantity` = the pack size printed on the product, e.g. "750 ml" (from the database).
+
+The two are unrelated.
+
+| Action | Contract |
+|--------|----------|
+| `addToCart(product)` | Row for `product.id` exists → count + 1 and store the latest `product`. Otherwise append `{ product, count: 1 }` |
+| `decrementQuantity(id)` | count − 1; the row is removed at 0; unknown id → no change |
+| `removeFromCart(id)` | Remove that row only |
+| `clearCart()` | `[]`. The cart screen asks for confirmation first |
+| `getProductCount(id)` | Count for that id, or 0 |
+| `totalItems`, `totalAmount` | **Derived** with `reduce` from `cartItems` on every render, never stored |
+
+Every update is a functional `setCartItems(prev => pureFunction(prev, …))` that returns a new array (see [`cart-logic.ts`](src/context/cart-logic.ts)).
+
+**Why the cart resets after a cold restart:** `cartItems` lives only in React memory. Closing the app, or reloading the page on web, destroys the provider and creates it again with `[]`. Persisting the cart (AsyncStorage or a database) is out of scope for this set. Cart actions also never write to Supabase; the catalogue is read-only for clients (A8).
+
+**Bug found and fixed (reproducible)**
+
+| | |
+|---|---|
+| Steps | Add Spiral Notebook while it costs ₹55 → the price changes to ₹60 in the database → reopen Stationery (card now says ₹60) → press + |
+| Expected | 2 × ₹60 = ₹120.00 |
+| Before fix | **₹110.00** (2 × the stale ₹55). The cart kept the product object from the first ADD. [bug-before-fix.txt](docs/evidence/a15/bug-before-fix.txt) |
+| Fix | `addProduct` now stores the product passed in (`{ product, count: item.count + 1 }`), which is the latest copy from the database |
+| After fix | ₹120.00. [bug-after-fix.txt](docs/evidence/a15/bug-after-fix.txt), [screenshot](docs/evidence/a15/bug-after-fix.png); also a unit test in `scripts/cart-logic.test.mjs` |
+
+A second small fix from the accessibility audit: the cart footer's screen-reader label said "1 items". It now uses the same singular/plural rule as the visible text.
+
+**Accessibility / quality audit**
+
+- Every visible button on Home, category and cart has an accessible label (automated check: 0 unlabelled `role="button"` elements).
+- List keys: categories `category.id`, products `product.id` (+ one `layout-filler`), cart rows `product.id`.
+- Safe area: the stack screens use `SafeAreaView` with bottom/left/right edges, and the lists reserve space for the floating bar.
+- Money: totals are always shown as `₹x.toFixed(2)`. Odd (3) and even (2, 4) catalogues both keep equal-width cards (A10/A13 checks).
+
+**Regression matrix** (Expo web + headless Chrome, catalogue from a local Supabase stack): [test-log.txt](docs/evidence/a15/test-log.txt)
+
+| # | Case | Result |
+|---|------|--------|
+| 1 | Add 3 products from 3 categories (notebook ×2, cookies, flask), adjust with +/− | Pass |
+| 2 | All four surfaces agree: card, bar on category, bar on Home, cart rows/footer = 4 items, ₹779.00 | Pass ([screenshot](docs/evidence/a15/flow-cart-3-products.png)) |
+| 3 | Remove cookies on the cart screen → ₹699.00 everywhere; cookies card back to ADD | Pass |
+| 4 | Clear cart → bar hidden; re-add after clear → 1 item ₹30.00 | Pass |
+| 5 | Valid empty category with items in the cart → "Nothing here yet", bar still visible | Pass ([screenshot](docs/evidence/a15/empty-category-with-bar.png)) |
+| 6 | Network failure on a category → "Something went wrong" (not the empty message); cart intact | Pass |
+| 7 | Invalid category `/category/12345` → Category not found | Pass |
+| 8 | Full reload (cold start) → cart empty, as documented | Pass |
+| 9 | Catalogue rows unchanged by all cart actions (md5 of every row before/after) | Pass |
+| 10 | Stale price after a DB price change | **Failed before fix, passes after** |
+| 11 | `npx tsc --noEmit`, `npm run test:cart` | Pass ([tsc](docs/evidence/a15/tsc.txt), [unit](docs/evidence/a15/cart-logic-test.txt)) |
+
+Not done here: a run on a physical phone / emulator (none on this machine). The final demo video must be recorded on a phone with Expo Go.

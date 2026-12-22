@@ -69,4 +69,11 @@ assert.equal(cart14.length, 1);
 assert.equal(getCount(cart14, '4'), 3); // the unrelated row is untouched
 assert.equal(getTotalAmount(cart14).toFixed(2), '75.00');
 
+// A15 bug fix: the price changed in the database between two adds -> the row uses the latest price
+const notebookNewPrice = { ...notebook, price: 60 };
+let repriced = addProduct([], { ...notebook, price: 55 });
+repriced = addProduct(repriced, notebookNewPrice);
+assert.equal(getTotalItems(repriced), 2);
+assert.equal(getTotalAmount(repriced).toFixed(2), '120.00');
+
 console.log('cart-logic: all tests passed');

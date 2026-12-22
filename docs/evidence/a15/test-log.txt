@@ -1,0 +1,42 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a15.json
+# Run at: 2026-12-22T06:26Z
+NOTE 1. Full flow: browse -> add across categories -> adjust -> cart -> remove -> return
+OK   Home: buttons without accessible label == []
+OK   Category: buttons without accessible label == []
+NOTE Basket: notebook 2 x 50 + cookies 1 x 80 + flask 1 x 599 = 4 items, Rs.779.00
+OK   surface 1: floating bar on category == "View cart, 4 items, total ₹779.00"
+OK   surface 2: product card (Flask) == 1
+OK   surface 3: floating bar on Home == "View cart, 4 items, total ₹779.00"
+OK   Cart: buttons without accessible label == []
+OK   surface 4: cart rows == ["2 Spiral Notebook in cart","1 Oat Cookies in cart","1 Insulated Flask in cart"]
+OK   surface 4: cart footer == "Cart total: 4 items, ₹779.00"
+SHOT flow-cart-3-products.png
+OK   after removing cookies == "Cart total: 3 items, ₹699.00"
+OK   Home bar after return == "View cart, 3 items, total ₹699.00"
+OK   Oat Cookies card after removal == "ADD"
+NOTE 2. Clear, then re-add
+DIALOG: "Clear cart?\n\nThis removes every item from your cart."
+OK   expect "Your cart is empty"
+OK   bar after clear == "hidden"
+OK   re-add after clear == "View cart, 1 item, total ₹30.00"
+NOTE 3. A10 states still distinct (with items in the cart)
+OK   expect "Nothing here yet"
+OK   bar on empty category == "View cart, 1 item, total ₹30.00"
+SHOT empty-category-with-bar.png
+NOTE blocking Supabase REST requests
+OK   expect "Something went wrong"
+OK   absent "Nothing here yet"
+NOTE unblocked Supabase REST requests
+OK   cart survives a failed catalogue request == "Cart total: 1 item, ₹30.00"
+NOTE Invalid category
+OK   expect "Category not found"
+NOTE 4. Reload = cold start: in-memory cart resets
+OK   bar after full reload == "hidden"
+OK   expect "Your cart is empty"
+# exit code: 0
+
+# Database unchanged by cart actions (md5 of every row, before vs after the run):
+products  before 93658af2903e43bdbd89479aad590ace after 93658af2903e43bdbd89479aad590ace
+category  before 0a74c8d3fadc466d4c71ba8871cba829 after 0a74c8d3fadc466d4c71ba8871cba829
+OK   no catalogue rows modified

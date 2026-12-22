@@ -66,7 +66,7 @@ export default function CartScreen() {
       />
 
       {/* Footer totals come from the same provider as the floating bar and product cards. */}
-      <View style={styles.footer} accessibilityLabel={`Cart total: ${totalItems} items, ₹${totalAmount.toFixed(2)}`}>
+      <View style={styles.footer} accessibilityLabel={`Cart total: ${totalItems} ${totalItems === 1 ? 'item' : 'items'}, ₹${totalAmount.toFixed(2)}`}>
         <Text style={styles.footerItems}>
           {totalItems} {totalItems === 1 ? 'item' : 'items'}
         </Text>

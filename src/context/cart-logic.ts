@@ -7,8 +7,10 @@ import type { Product } from '@/types/product';
 export function addProduct(items: CartItem[], product: Product): CartItem[] {
   const existing = items.find((item) => item.product.id === product.id);
   if (existing) {
+    // Also store the product passed in: it is the latest copy from the database, so a changed
+    // price is used for the whole row instead of the stale price from the first ADD (A15 fix).
     return items.map((item) =>
-      item.product.id === product.id ? { ...item, count: item.count + 1 } : item,
+      item.product.id === product.id ? { product, count: item.count + 1 } : item,
     );
   }
   return [...items, { product, count: 1 }];

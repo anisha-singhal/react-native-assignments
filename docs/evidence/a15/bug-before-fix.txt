@@ -1,0 +1,12 @@
+# Bug reproduction BEFORE the fix (commit assignment-14 code)
+NOTE Reproduce: price changes in the database while the item is already in the cart
+OK   bar == "View cart, 1 item, total ₹50.00"
+SQL  UPDATE public.products SET price = 55 WHERE id = 1
+OK   card now shows new price Rs.55 == true
+NOTE Cart was reset by the full page load above, so add twice again
+SQL  UPDATE public.products SET price = 60 WHERE id = 1
+OK   card shows Rs.60 == true
+FAIL {"evalEq":["(() => { const b = vis('[aria-label^=\"View cart\"]')[0]; return b ? b.getAttribute('aria-label') : 'hidden'; })()","View cart, 2 items, total ₹120.00"],"note":"expected 2 x Rs.60 (card price)"} got "View cart, 2 items, total ₹110.00"
+SHOT bug-before-or-after.png
+SQL  UPDATE public.products SET price = 50 WHERE id = 1
+# exit code: 1
