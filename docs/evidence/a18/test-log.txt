@@ -1,0 +1,37 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a18.json
+# Run at: 2026-12-22T06:32Z
+NOTE 1. Guest taps the account button
+OK   guest redirected == "/signup"
+OK   private profile text ever rendered == false
+NOTE 2. Sign in as the A17 test user
+OK   route == "/profile"
+OK   expect "Asha Rao"
+OK   expect "asha.a17@example.test"
+OK   expect "Member since"
+OK   initials == "Initials AR"
+SHOT profile-asha.png
+OK   Home action == "/"
+OK   signed-in account button opens profile == "/profile"
+OK   expect "Asha Rao"
+NOTE 3. Offline profile request, then retry
+NOTE blocking Supabase Auth requests
+OK   offline message == ["Could not reach the server. Check your connection and try again."]
+OK   absent "Asha Rao"
+OK   absent "Member since"
+SHOT profile-offline-retry.png
+NOTE unblocked Supabase Auth requests
+OK   expect "Asha Rao"
+NOTE 4. User with no full_name metadata (created through the Auth API without options.data)
+OK   expect "CampusStore student"
+OK   expect "nometa.a18@example.test"
+OK   initials from email == "Initials NA"
+SHOT profile-missing-metadata.png
+NOTE 5. Invalid session: the signed-in user is deleted on the server
+SQL  DELETE FROM auth.users WHERE email = 'nometa.a18@example.test'
+OK   invalid session message == ["Your session has expired or is no longer valid. Please sign in again."]
+OK   absent "nometa.a18@example.test"
+OK   absent "CampusStore student"
+SHOT profile-invalid-session.png
+OK   Sign In action == "/signup"
+# exit code: 0

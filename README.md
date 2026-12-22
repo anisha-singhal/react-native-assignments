@@ -50,6 +50,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-15` | Hardened shopping flow | Done |
 | `assignment-16` | Signup / sign-in form | Done (keyboard behaviour still to check on a phone) |
 | `assignment-17` | Form connected to Supabase Auth | Done (tested on local Supabase); hosted-project run pending |
+| `assignment-18` | Protected profile screen | Done (tested on local Supabase); hosted-project run pending |
 
 ---
 
@@ -674,3 +675,32 @@ Output: [auth-validation-test.txt](docs/evidence/a16/auth-validation-test.txt). 
 1. Use a **separate development** project. For the classroom flow, turn off "Confirm email" (Authentication → Sign In / Providers → Email) to get immediate sessions. Never do this on a production project.
 2. Sign up a test account in the app and screenshot it in Authentication → Users (hide the email if needed).
 3. Re-run wrong password and airplane mode on the phone, and record the demo.
+
+---
+
+## A18: Protected profile screen
+
+**What I built**
+
+- Home's 👤 button now opens `/profile`. The profile screen decides where you go next.
+- `src/app/profile.tsx`:
+  1. Shows "Checking your account..." with a spinner and no private details.
+  2. `supabase.auth.getSession()`: no session → `router.replace('/signup')`. `replace`, not `push`, so Back does not return to the guard.
+  3. `supabase.auth.getUser()`: asks the Auth **server** who the session belongs to. A stored session alone is not proof that it is still valid.
+  4. Shows initials, `user_metadata.full_name`, email and "Member since" (`created_at`). A missing name falls back to "CampusStore student" (initials then come from the email); a missing date shows "Unknown".
+- Errors are kept apart:
+  - missing client → config message + Retry
+  - network failure → "Could not reach the server" + **Retry** (bumps `attempt`, which re-runs the effect)
+  - invalid or expired session → "Please sign in again" + **Sign In**
+- Each check starts with `setUser(null)`, so a previous user's details can never appear after a failure. The effect has an `active` cleanup flag.
+- **Security note:** this guard is only user experience. Data protection is RLS on the database. `user_metadata` can be edited by the user, so it is used for display only and never for permissions.
+
+**Tests (Expo web + headless Chrome, local Supabase stack, throwaway users):** [test-log.txt](docs/evidence/a18/test-log.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| Guest taps account | Redirected to `/signup`; a DOM observer confirmed the private text was **never** rendered, not even briefly |
+| Signed-in user sees their own data | "Asha Rao", `asha.a17@example.test`, initials AR, "Member since 22 Dec 2026" ([screenshot](docs/evidence/a18/profile-asha.png)) |
+| Missing metadata | User created without `full_name` → "CampusStore student", initials NA ([screenshot](docs/evidence/a18/profile-missing-metadata.png)) |
+| Invalid session | User deleted on the server while signed in → "session … no longer valid", no email or name shown, Sign In → `/signup` ([screenshot](docs/evidence/a18/profile-invalid-session.png)) |
+| Offline, then retry | Auth blocked → "Could not reach the server" + Retry, no details ([screenshot](docs/evidence/a18/profile-offline-retry.png)); unblocked → Retry → profile |
