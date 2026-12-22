@@ -1,0 +1,32 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a3.json
+# Run at: 2026-12-22T06:00Z
+EVAL "/category/1"
+OK   expect "Category ID: 1"
+SHOT category-stationery.png
+OK   expect "Shop by Category"
+EVAL "/category/2"
+OK   expect "Category ID: 2"
+OK   expect "Shop by Category"
+EVAL "/category/3"
+OK   expect "Category ID: 3"
+OK   expect "Shop by Category"
+EVAL "/category/4"
+OK   expect "Category ID: 4"
+OK   expect "Shop by Category"
+EVAL "/category/5"
+OK   expect "Category ID: 5"
+OK   expect "Shop by Category"
+EVAL "/category/6"
+OK   expect "Category ID: 6"
+OK   expect "Shop by Category"
+OK   expect "Searching for: bottle"
+EVAL "/explore"
+SHOT explore-tab.png
+OK   expect "Shop by Category"
+OK   expect "Category not found"
+OK   expect "No category exists with ID: 999"
+EVAL "CampusStore"
+SHOT category-not-found.png
+EVAL false
+# exit code: 0

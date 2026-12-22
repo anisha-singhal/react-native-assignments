@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
 import { categories, type Category } from '@/data/categories';
-import { showAlert } from '@/utils/alert';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Navigation happens inside the press callback, so it only runs when a card is tapped.
   const handleCategoryPress = (category: Category) => {
-    showAlert(category.name, `${category.name} items are coming soon!`);
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
   };
 
   return (

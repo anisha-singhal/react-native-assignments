@@ -22,6 +22,7 @@ npx tsc --noEmit        # type check
 |-----|-----------|--------|
 | `assignment-1` | Static CampusStore home shell | Done |
 | `assignment-2` | Controlled search + reusable category grid | Done |
+| `assignment-3` | Stack + Tabs + dynamic category route | Done |
 
 ---
 
@@ -73,3 +74,36 @@ Images are temporary placehold.co PNGs (no real product photos yet).
 | A1 intact | Open Home | Header, location, intro text unchanged |
 
 Evidence: [home-grid.png](docs/evidence/a02/home-grid.png), [search-preview.png](docs/evidence/a02/search-preview.png), [test-log.txt](docs/evidence/a02/test-log.txt) (automated run on Expo web; on web the alert is the browser dialog, which the log records).
+
+---
+
+## A3: Category navigation
+
+**What I built**
+
+```text
+src/app/
+  _layout.tsx          root Stack (the (tabs) group has no extra header)
+  (tabs)/
+    _layout.tsx        template tab navigator (AppTabs: NativeTabs on phones)
+    index.tsx          Home  -> /
+    explore.tsx        Explore -> /explore
+  category/
+    [id].tsx           one dynamic screen for every category -> /category/1, /category/2, ...
+```
+
+- `(tabs)` is a route group: the brackets keep it out of the URL. `[id]` is a variable URL segment.
+- Home: `router.push({ pathname: '/category/[id]', params: { id: category.id } })` runs inside the card's press callback, replacing the A2 alert.
+- Category screen: `useLocalSearchParams<{ id: string }>()` reads the ID, and `categories.find(item => item.id === id)` looks it up. The header title is `category?.name ?? 'Category'`. Optional chaining handles `undefined` and `??` supplies the fallback.
+- Unknown IDs (e.g. `/category/999`) show "Category not found" instead of crashing.
+- The category screen sits in the root Stack, so it has a Back arrow and no tab bar. Home and Explore stay in the tabs.
+
+**How to test**
+
+| Case | Steps | Observed |
+|------|-------|----------|
+| Every category routes | Tap each of the 6 cards | URL `/category/1` … `/category/6`, header and "Category ID: n" match; Back returns to Home each time |
+| Invalid ID | Open `/category/999` | Header "Category", body "Category not found / No category exists with ID: 999" |
+| Tabs preserved | Tap Explore, then Home | Both tabs work; search preview still works |
+
+Evidence: [category-stationery.png](docs/evidence/a03/category-stationery.png), [category-not-found.png](docs/evidence/a03/category-not-found.png), [explore-tab.png](docs/evidence/a03/explore-tab.png), [test-log.txt](docs/evidence/a03/test-log.txt).
