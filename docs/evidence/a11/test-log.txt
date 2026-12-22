@@ -1,0 +1,19 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a11.json
+# Run at: 2026-12-22T06:14Z
+OK   initial cart rows == "0"
+OK   initial counts on Stationery == [0,0,0]
+NOTE Add the Rs.50 Spiral Notebook (A5, id 1) twice
+OK   Stationery counts == [2,0,0]
+OK   cart rows == "1"
+SHOT stationery-notebook-x2.png
+NOTE Study Gear has another 'Spiral Notebook' (A4, id 8)
+OK   Study Gear counts == [1,0,0]
+OK   cart rows (same name, different id) == "2"
+SHOT studygear-other-notebook.png
+OK   Snacks counts == [0,0,0,0]
+OK   Stationery counts after navigating away and back == [2,0,0]
+OK   cart rows == "2"
+OK   expect "Nothing here yet"
+NOTE No PAGEERROR lines above = no context error on any product screen
+# exit code: 0

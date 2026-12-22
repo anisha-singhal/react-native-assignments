@@ -4,14 +4,15 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
-import { showAlert } from '@/utils/alert';
 import { supabase } from '../../../utils/supabase';
 
 export default function CategoryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { cartItems, addToCart } = useCart();
 
   const [category, setCategory] = useState<Category | null>(null);
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -80,10 +81,6 @@ export default function CategoryScreen() {
   const gridItems: (Product | null)[] =
     categoryProducts.length % 2 === 1 ? [...categoryProducts, null] : categoryProducts;
 
-  const handleAdd = (product: Product) => {
-    showAlert('Coming soon', `Cart for ${product.name} is coming soon!`);
-  };
-
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
@@ -145,11 +142,13 @@ export default function CategoryScreen() {
             <Text style={styles.count}>
               {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
             </Text>
+            {/* Temporary A11 test output: number of distinct rows in the shared cart */}
+            <Text style={styles.count}>Cart rows: {cartItems.length}</Text>
           </View>
         }
         renderItem={({ item }) => (
           <View style={styles.cell}>
-            {item && <ProductCard product={item} onAdd={handleAdd} />}
+            {item && <ProductCard product={item} onAdd={addToCart} />}
           </View>
         )}
         ListEmptyComponent={

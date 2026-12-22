@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
@@ -8,6 +9,9 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
+  const { getProductCount } = useCart();
+  const count = getProductCount(product.id);
+
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} style={styles.image} accessibilityIgnoresInvertColors />
@@ -15,6 +19,8 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
         {product.name}
       </Text>
       <Text style={styles.quantity}>{product.quantity}</Text>
+      {/* Temporary A11 test output; becomes a quantity selector in A12 */}
+      <Text style={styles.inCart}>In cart: {count}</Text>
       <View style={styles.footer}>
         <Text style={styles.price}>₹{product.price}</Text>
         <Pressable
@@ -55,6 +61,11 @@ const styles = StyleSheet.create({
   quantity: {
     fontSize: 12,
     color: '#64748B',
+    marginTop: 2,
+  },
+  inCart: {
+    fontSize: 12,
+    color: '#1E3A8A',
     marginTop: 2,
   },
   footer: {

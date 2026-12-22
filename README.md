@@ -43,6 +43,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-8` | Read-only Data API + Postman checks | Code done; hosted-project run pending |
 | `assignment-9` | Expo SDK + live Home categories | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-10` | Live category products + robust grid | Done (tested on local Supabase); hosted-project run pending |
+| `assignment-11` | Shared cart foundation (Context) | Done |
 
 ---
 
@@ -422,3 +423,30 @@ Schema: `category (1) ──< products (many)` via `products.category_id → cat
 | Type check / build | `npx tsc --noEmit`, `npx expo export --platform web` | Both pass |
 
 **Still to do with my own project:** run the app against my hosted project on a phone (Expo Go). In Table Editor, insert a product and change a price, then reopen the category. Record the 30–60 s demo and add two screenshots to `docs/evidence/a10/`.
+
+---
+
+## A11: Shared cart foundation
+
+**What I built**
+
+- `src/types/cart.ts`: `CartItem = { product: Product; count: number }`. `count` is how many the shopper picked. `product.quantity` is the pack size ("750 ml"). They are different things.
+- `src/context/CartContext.tsx`: a typed context, `CartProvider` and a `useCart()` hook. The hook throws a clear error if it is used outside the provider.
+- `CartProvider` wraps the root `Stack` **once** in `src/app/_layout.tsx`. A provider inside a category screen would be destroyed, and the basket reset, on every navigation.
+- `addToCart(product)` uses a functional update: `setCartItems(prev => addProduct(prev, product))`.
+  - The logic is in [`src/context/cart-logic.ts`](src/context/cart-logic.ts) as pure functions. `find` checks whether the product is already there: if so, `map` returns a new array with that row's count + 1; if not, a new row is appended with `[...items, { product, count: 1 }]`. The old array is never mutated.
+- Identity is the normalized `product.id` string, **not the name**. That is why the two "Spiral Notebook" products (ids 1 and 8) are separate rows.
+- ADD now really adds to the cart (no more alert). Each card shows a temporary "In cart: n" and the category header shows a temporary "Cart rows: n". Both are for testing only; A12 replaces them.
+- Catalogue loading is unchanged (still live from Supabase).
+
+**Tests**
+
+- Unit: `npm run test:cart` runs [`scripts/cart-logic.test.mjs`](scripts/cart-logic.test.mjs) with `node:assert`. It checks add twice → 1 row with count 2, that the old state is not mutated, same name with a different id → 2 rows, and unknown id → 0. Output: [cart-logic-test.txt](docs/evidence/a11/cart-logic-test.txt).
+- App (Expo web + headless Chrome, catalogue from the local Supabase stack): [test-log.txt](docs/evidence/a11/test-log.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| ₹50 notebook added twice → one row, count 2 | Stationery counts `[2,0,0]`, Cart rows 1 ([screenshot](docs/evidence/a11/stationery-notebook-x2.png)) |
+| Same display name, different id → two rows | Study Gear "Spiral Notebook" count 1, Cart rows 2 ([screenshot](docs/evidence/a11/studygear-other-notebook.png)) |
+| Navigate across categories and back | Stationery still `[2,0,0]` |
+| No context error, empty initial state | Initial rows 0 / counts 0; opened all 6 categories with no page errors |
