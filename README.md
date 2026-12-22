@@ -25,6 +25,7 @@ npx tsc --noEmit        # type check
 | `assignment-3` | Stack + Tabs + dynamic category route | Done |
 | `assignment-4` | Typed products + filtering + reusable ProductCard | Done |
 | `assignment-5` | FlatList catalogue + empty / not-found states | Done |
+| `assignment-6` | Supabase relational schema | Code done; hosted-project run pending |
 
 ---
 
@@ -202,4 +203,47 @@ type Product  = { id: string; categoryId: string; name: string; price: number; q
 
 Evidence: [category-odd-count.png](docs/evidence/a05/category-odd-count.png), [category-empty.png](docs/evidence/a05/category-empty.png), [category-not-found.png](docs/evidence/a05/category-not-found.png), [category-small-phone.png](docs/evidence/a05/category-small-phone.png), [home.png](docs/evidence/a05/home.png), [test-log.txt](docs/evidence/a05/test-log.txt).
 
-Housekeeping: removed `AGENTS.md` from the Expo template and ignored editor/assistant config files in `.gitignore`.
+Housekeeping: removed `AGENTS.md` from the Expo template and ignored editor tool config files in `.gitignore`.
+
+---
+
+## A6: CampusStore database schema
+
+**What I built**
+
+- [`database/schema.sql`](database/schema.sql) creates two tables:
+  - `public.category`: `id` (bigint identity primary key), `name` (unique, not null), `image` (not null), `created_at` (default `now()`).
+  - `public.products`: `id` (identity PK), `name`, `category_id` (not null FK → `category.id`), `quantity` (pack size text), `price numeric(10,2)` with `CHECK (price >= 0)`, `image`, optional `stock` (default 0, `>= 0`), `is_available` (default true), `created_at`.
+- Relationship: **one category has many products, and each product belongs to exactly one category** (`products.category_id → category.id`). The FK uses `ON DELETE RESTRICT`, so a category that still has products cannot be deleted. Orphaned products are impossible.
+- `price` is `numeric` because it is a money amount we do maths with. `quantity` is text like "750 ml", and it is not the same thing as `stock`.
+- RLS is enabled on both tables, with no policies yet. Client roles therefore see nothing, and there are no write policies at all. Read-only policies come in A8.
+- [`database/constraint-tests.sql`](database/constraint-tests.sql) is a controlled test inside `BEGIN … ROLLBACK`. It leaves no rows behind and does not use up category IDs.
+- The app is unchanged: it still uses the local arrays from A5.
+
+```text
+category (1) ────< products (many)
+  id PK               id PK
+  name UNIQUE         category_id FK -> category.id  (ON DELETE RESTRICT)
+  image               name, quantity, price >= 0, image, stock >= 0, is_available
+```
+
+**Verification so far:** I ran `schema.sql` and `constraint-tests.sql` on a local Supabase stack (`supabase start` in Docker), not on my hosted project. Output: [constraint-tests-output.txt](docs/evidence/a06/constraint-tests-output.txt).
+
+| Case | Observed on local stack |
+|------|-------------------------|
+| Generated ID | New product row got an identity `id` |
+| Negative price | Rejected (`check_violation`) |
+| Invalid `category_id` | Rejected (`foreign_key_violation`) |
+| NULL required field | Rejected (`not_null_violation`) |
+| Duplicate category name | Rejected (`unique_violation`) |
+| Negative stock | Rejected (`check_violation`) |
+| Delete category that has products | Rejected (`foreign_key_violation`) |
+| RLS enabled | `rowsecurity = t` on both tables |
+
+**Still to do on my own Supabase project (needed for submission):**
+
+1. Create a new Supabase project (free tier) at supabase.com → New project. Keep the database password private and never put it in this repo.
+2. Look around Table Editor, SQL Editor and Project Settings → Data API.
+3. SQL Editor → paste `database/schema.sql` → Run (once only).
+4. SQL Editor → paste `database/constraint-tests.sql` → Run. Check the six `PASS` notices and `rowsecurity = true`.
+5. Screenshot the two tables in Table Editor (RLS badge visible) and the PASS output into `docs/evidence/a06/`.

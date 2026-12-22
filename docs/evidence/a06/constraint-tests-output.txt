@@ -1,0 +1,72 @@
+-- Run on: local Supabase stack (supabase start, Docker), psql as postgres, 2026-12-22
+-- Command: psql -f database/schema.sql, then psql -e -f database/constraint-tests.sql
+BEGIN;
+BEGIN
+INSERT INTO public.category (id, name, image)
+VALUES (900001, 'Constraint Test', 'https://placehold.co/300x300/png?text=Test');
+INSERT 0 1
+DO $$ BEGIN
+  INSERT INTO public.products (name, category_id, quantity, price, image)
+  VALUES ('Bad price', (SELECT id FROM public.category WHERE name = 'Constraint Test'), '1 unit', -5, 'https://x.test/a.png');
+  RAISE EXCEPTION 'FAIL: negative price was accepted';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS: negative price rejected (check_violation)';
+END $$;
+NOTICE:  PASS: negative price rejected (check_violation)
+DO
+DO $$ BEGIN
+  INSERT INTO public.products (name, category_id, quantity, price, image)
+  VALUES ('Orphan', 999999, '1 unit', 10, 'https://x.test/a.png');
+  RAISE EXCEPTION 'FAIL: invalid category_id was accepted';
+EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'PASS: invalid category reference rejected (foreign_key_violation)';
+END $$;
+NOTICE:  PASS: invalid category reference rejected (foreign_key_violation)
+DO
+DO $$ BEGIN
+  INSERT INTO public.products (name, category_id, quantity, price, image)
+  VALUES (NULL, (SELECT id FROM public.category WHERE name = 'Constraint Test'), '1 unit', 10, 'https://x.test/a.png');
+  RAISE EXCEPTION 'FAIL: NULL name was accepted';
+EXCEPTION WHEN not_null_violation THEN RAISE NOTICE 'PASS: NULL product name rejected (not_null_violation)';
+END $$;
+NOTICE:  PASS: NULL product name rejected (not_null_violation)
+DO
+DO $$ BEGIN
+  INSERT INTO public.category (id, name, image) VALUES (900002, 'Constraint Test', 'https://x.test/b.png');
+  RAISE EXCEPTION 'FAIL: duplicate category name was accepted';
+EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'PASS: duplicate category name rejected (unique_violation)';
+END $$;
+NOTICE:  PASS: duplicate category name rejected (unique_violation)
+DO
+DO $$ BEGIN
+  INSERT INTO public.products (name, category_id, quantity, price, image, stock)
+  VALUES ('Bad stock', (SELECT id FROM public.category WHERE name = 'Constraint Test'), '1 unit', 10, 'https://x.test/a.png', -1);
+  RAISE EXCEPTION 'FAIL: negative stock was accepted';
+EXCEPTION WHEN check_violation THEN RAISE NOTICE 'PASS: negative stock rejected (check_violation)';
+END $$;
+NOTICE:  PASS: negative stock rejected (check_violation)
+DO
+INSERT INTO public.products (name, category_id, quantity, price, image)
+VALUES ('Linked product', 900001, '1 unit', 10, 'https://x.test/a.png')
+RETURNING id, name, category_id, created_at;
+ id |      name      | category_id |          created_at           
+----+----------------+-------------+-------------------------------
+  5 | Linked product |      900001 | 2026-12-22 06:05:36.317816+00
+(1 row)
+
+INSERT 0 1
+DO $$ BEGIN
+  DELETE FROM public.category WHERE name = 'Constraint Test';
+  RAISE EXCEPTION 'FAIL: referenced category was deleted';
+EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'PASS: deleting a category with products rejected (foreign_key_violation)';
+END $$;
+NOTICE:  PASS: deleting a category with products rejected (foreign_key_violation)
+DO
+SELECT tablename, rowsecurity FROM pg_tables
+WHERE schemaname = 'public' AND tablename IN ('category', 'products');
+ tablename | rowsecurity 
+-----------+-------------
+ category  | t
+ products  | t
+(2 rows)
+
+ROLLBACK;
+ROLLBACK
