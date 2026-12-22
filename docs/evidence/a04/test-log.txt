@@ -1,0 +1,22 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a4.json
+# Run at: 2026-12-22T06:02Z
+OK   expect "3 products"
+OK   ADD buttons on /category/1 (Stationery) == ["Spiral Notebook","Blue Gel Pen","Highlighter Set"]
+OK   expect "4 products"
+OK   ADD buttons on /category/2 (Snacks) == ["Masala Peanuts","Oat Cookies","Instant Noodles Cup","Protein Energy Bar"]
+SHOT category-snacks.png
+OK   expect "3 products"
+OK   ADD buttons on /category/3 (Study Gear) == ["Spiral Notebook","Scientific Calculator","Sticky Notes Cube"]
+OK   expect "2 products"
+OK   ADD buttons on /category/4 (Bottles) == ["Steel Water Bottle","Insulated Flask"]
+OK   expect "3 products"
+OK   ADD buttons on /category/5 (Room Essentials) == ["Laundry Bag","Extension Board","Clothes Hangers"]
+OK   expect "0 products"
+OK   ADD buttons on /category/6 (Lab Supplies) == []
+DIALOG: "Coming soon\n\nCart for Oat Cookies is coming soon!"
+DIALOG: "Coming soon\n\nCart for Masala Peanuts is coming soon!"
+OK   expect "Category not found"
+OK   expect "3 products"
+OK   expect "Shop by Category"
+# exit code: 0

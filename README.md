@@ -23,6 +23,7 @@ npx tsc --noEmit        # type check
 | `assignment-1` | Static CampusStore home shell | Done |
 | `assignment-2` | Controlled search + reusable category grid | Done |
 | `assignment-3` | Stack + Tabs + dynamic category route | Done |
+| `assignment-4` | Typed products + filtering + reusable ProductCard | Done |
 
 ---
 
@@ -107,3 +108,27 @@ src/app/
 | Tabs preserved | Tap Explore, then Home | Both tabs work; search preview still works |
 
 Evidence: [category-stationery.png](docs/evidence/a03/category-stationery.png), [category-not-found.png](docs/evidence/a03/category-not-found.png), [explore-tab.png](docs/evidence/a03/explore-tab.png), [test-log.txt](docs/evidence/a03/test-log.txt).
+
+---
+
+## A4: Product data and reusable cards
+
+**What I built**
+
+- `src/data/products.ts` exports the `Product` type `{ id, categoryId, name, price, quantity, image }` and 15 campus products. `price` is a `number` (the ₹ sign is added only in the UI). `quantity` is the pack size text, e.g. "750 ml".
+- `product.categoryId` points to `category.id`. That is the one-to-many link: one category has many products. Counts: Stationery 3, Snacks 4, Study Gear 3, Bottles 2, Room Essentials 3, Lab Supplies 0.
+- Two products are both called "Spiral Notebook" (A5 in Stationery, A4 in Study Gear). They have different IDs, which matters for the cart later.
+- `src/components/ProductCard.tsx` takes `product: Product` and `onAdd: (product: Product) => void`. It shows the image, name (max 2 lines), pack size, ₹ price and an ADD button.
+- The category screen uses `products.filter(product => product.categoryId === id)` and renders the cards with `ScrollView` + `map` (`key={product.id}`).
+- ADD shows a product-specific "coming soon" alert. There is no cart state.
+
+**How to test**
+
+| Case | Steps | Observed |
+|------|-------|----------|
+| Only relevant items | Open each of the 6 categories | The ADD buttons on each screen are exactly that category's products (checked against `products.ts`) |
+| No wrong category | Same run | No product appears under another category |
+| ADD alert | Tap ADD on Oat Cookies, then Masala Peanuts | "Cart for Oat Cookies is coming soon!", then "…Masala Peanuts…" |
+| Unknown category | `/category/999` | "Category not found" still shown |
+
+Evidence: [category-snacks.png](docs/evidence/a04/category-snacks.png), [test-log.txt](docs/evidence/a04/test-log.txt).

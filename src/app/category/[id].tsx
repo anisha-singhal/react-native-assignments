@@ -1,26 +1,41 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import ProductCard from '@/components/ProductCard';
 import { categories } from '@/data/categories';
+import { products, type Product } from '@/data/products';
+import { showAlert } from '@/utils/alert';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  // find returns the one matching category, or undefined for an unknown ID.
+  // find: exactly one category (or undefined). filter: every product linked to it.
   const category = categories.find((item) => item.id === id);
+  const categoryProducts = products.filter((product) => product.categoryId === id);
+
+  const handleAdd = (product: Product) => {
+    showAlert('Coming soon', `Cart for ${product.name} is coming soon!`);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       {category ? (
-        <View style={styles.box}>
+        <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.heading}>{category.name}</Text>
-          <Text style={styles.text}>Category ID: {category.id}</Text>
-          <Text style={styles.text}>Products are coming next.</Text>
-        </View>
+          <Text style={styles.text}>{categoryProducts.length} products</Text>
+
+          <View style={styles.grid}>
+            {categoryProducts.map((product) => (
+              <View key={product.id} style={styles.cell}>
+                <ProductCard product={product} onAdd={handleAdd} />
+              </View>
+            ))}
+          </View>
+        </ScrollView>
       ) : (
-        <View style={styles.box}>
+        <View style={styles.content}>
           <Text style={styles.heading}>Category not found</Text>
           <Text style={styles.text}>No category exists with ID: {id ?? 'unknown'}</Text>
         </View>
@@ -34,18 +49,28 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  box: {
+  content: {
     padding: 20,
   },
   heading: {
     fontSize: 22,
     fontWeight: 'bold',
     color: '#0F172A',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   text: {
     fontSize: 15,
     color: '#475569',
-    marginBottom: 4,
+    marginBottom: 12,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -6,
+    rowGap: 12,
+  },
+  cell: {
+    width: '50%',
+    paddingHorizontal: 6,
   },
 });
