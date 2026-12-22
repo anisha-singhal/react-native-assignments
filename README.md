@@ -28,6 +28,7 @@ npx tsc --noEmit        # type check
 | `assignment-6` | Supabase relational schema | Code done; hosted-project run pending |
 | `assignment-7` | Seed campus catalogue + SQL exercises | Code done; hosted-project run pending |
 | `assignment-8` | Read-only Data API + Postman checks | Code done; hosted-project run pending |
+| `assignment-9` | Expo SDK + live Home categories | Done (tested on local Supabase); hosted-project run pending |
 
 ---
 
@@ -325,3 +326,34 @@ category (1) ────< products (many)
 4. Run the PATCH request and expect 401/403. Then GET again to show the price is unchanged.
 5. Table Editor → set one product's `is_available` to false → GET shows it gone → set it back to true.
 6. Save redacted screenshots (cover the `apikey` value) in `docs/evidence/a08/`.
+
+---
+
+## A9: Connect Expo and load live categories
+
+**What I built**
+
+- Installed `@supabase/supabase-js` and `react-native-url-polyfill` with `npx expo install`. The polyfill adds the `URL` API that supabase-js needs on React Native.
+- [`utils/supabase.ts`](utils/supabase.ts) creates the client from `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`. If either is missing it exports `null`, so the app shows a readable error instead of crashing.
+  - `EXPO_PUBLIC_` variables are inlined into the app bundle. That is fine for the URL and publishable key, which are public, and is exactly why a secret key must never use this prefix.
+- [`.env.example`](.env.example) has empty placeholders. `.env` and `.env.*` are git-ignored; only `.env.example` is committed.
+- `Category` moved to `src/types/category.ts`.
+- Home fetches with `useEffect(..., [])`, i.e. once per mount: `supabase.from('category').select('id,name,image').order('id')`.
+  - The numeric database `id` is converted with `String(row.id)` so it works as a route param.
+  - An `active` flag, set to `false` in the effect cleanup, stops a late response from updating an unmounted screen.
+- Home shows distinct states: **loading**, **request error**, **missing configuration** and **empty catalogue**. The grid is built only from fetched data; there is no fallback to the local array.
+- **Intermediate limitation (A9 only):** the category screen still uses the local `src/data/categories.ts` / `products.ts`. Their ids (1–6) match a fresh project seeded with `database/seed.sql`. If your database ids differ, the category screen will not match until A10, which removes the local data.
+
+**Test results (Expo web + headless Chrome against a local Supabase stack in Docker):** [test-log.txt](docs/evidence/a09/test-log.txt), [missing-config-log.txt](docs/evidence/a09/missing-config-log.txt)
+
+| Case | How | Observed |
+|------|-----|----------|
+| Live categories | Open Home | 6 cards from the database |
+| DB edit without a source change | `UPDATE category SET name='Water Bottles' …`, reload Home | Card shows "Water Bottles" ([screenshot](docs/evidence/a09/home-after-db-edit.png)); reverted afterwards |
+| Request failure | Browser blocks `/rest/v1/*` | "Could not load categories: TypeError: Failed to fetch", 0 cards ([screenshot](docs/evidence/a09/home-request-error.png)) |
+| Empty catalogue | Category SELECT policy temporarily `USING (false)` | "No categories yet." ([screenshot](docs/evidence/a09/home-empty.png)); policy restored |
+| Missing config | Dev server started with no env file | "Supabase is not configured…", search preview still works ([screenshot](docs/evidence/a09/home-missing-config.png)) |
+| Regression | Search, clear, open Bottles, Back, tab switch | All work; Bottles shows its products |
+| Secrets | `git status` / grep | No `.env`; no keys in the repo |
+
+**Still to do with my own project:** `cp .env.example .env`, then fill in the project URL and **publishable** key (Project Settings → API Keys). Run `npx expo start -c`, open Home on a phone, and record the 30–60 s demo. Edit a category name in Table Editor and reopen Home.

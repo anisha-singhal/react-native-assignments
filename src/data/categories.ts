@@ -1,8 +1,7 @@
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
+import type { Category } from '@/types/category';
+
+// A9 checkpoint: only the category screen still uses this local copy (Home now loads from Supabase).
+// The ids match a fresh database seeded with database/seed.sql (1-6). Removed in A10.
 
 // Images are temporary placehold.co PNGs until real product photos exist.
 export const categories: Category[] = [

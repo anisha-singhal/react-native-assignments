@@ -1,0 +1,7 @@
+# Missing-configuration check (no .env), Expo web dev server, headless Chrome
+NOTE Server started with NO .env (missing configuration)
+OK   expect "Supabase is not configured"
+OK   category cards rendered == 0
+OK   expect "Searching for: pen"
+SHOT home-missing-config.png
+# exit code: 0

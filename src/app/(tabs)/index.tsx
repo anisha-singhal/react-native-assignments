@@ -1,14 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Load categories once when Home mounts.
+  useEffect(() => {
+    if (!supabase) {
+      setError('Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.');
+      setLoading(false);
+      return;
+    }
+    let active = true; // set to false on unmount so a late response cannot update a gone screen
+    supabase
+      .from('category')
+      .select('id,name,image')
+      .order('id')
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(`Could not load categories: ${error.message}`);
+        } else {
+          // Database ids are numbers; routes use strings.
+          setCategories((data ?? []).map((row) => ({ ...row, id: String(row.id) })));
+        }
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Navigation happens inside the press callback, so it only runs when a card is tapped.
   const handleCategoryPress = (category: Category) => {
@@ -71,6 +102,12 @@ export default function HomeScreen() {
           snacks for late-night study sessions, bottles for the walk across
           campus, and essentials for your hostel room.
         </Text>
+
+        {loading && <Text style={styles.status}>Loading categories...</Text>}
+        {!loading && error !== '' && <Text style={[styles.status, styles.error]}>{error}</Text>}
+        {!loading && error === '' && categories.length === 0 && (
+          <Text style={styles.status}>No categories yet. Check back soon.</Text>
+        )}
 
         <View style={styles.grid}>
           {categories.map((category) => (
@@ -189,6 +226,14 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: '#475569',
     marginBottom: 12,
+  },
+  status: {
+    fontSize: 15,
+    color: '#475569',
+    paddingVertical: 12,
+  },
+  error: {
+    color: '#B91C1C',
   },
   grid: {
     flexDirection: 'row',
