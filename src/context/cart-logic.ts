@@ -24,3 +24,12 @@ export function decrementProduct(items: CartItem[], productId: string): CartItem
     .map((item) => (item.product.id === productId ? { ...item, count: item.count - 1 } : item))
     .filter((item) => item.count > 0);
 }
+
+// Totals are always calculated from the items, never stored separately, so they cannot drift.
+export function getTotalItems(items: CartItem[]): number {
+  return items.reduce((total, item) => total + item.count, 0);
+}
+
+export function getTotalAmount(items: CartItem[]): number {
+  return items.reduce((total, item) => total + item.product.price * item.count, 0);
+}

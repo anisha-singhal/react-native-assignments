@@ -4,11 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar, { FLOATING_CART_SPACE } from '@/components/FloatingCartBar';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { totalItems } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +98,12 @@ export default function HomeScreen() {
       )}
 
       {/* SCROLLABLE CONTENT */}
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && { paddingBottom: FLOATING_CART_SPACE },
+        ]}
+      >
         <Text style={styles.sectionTitle}>Shop by Category</Text>
         <Text style={styles.sectionText}>
           Everything a student needs between lectures: stationery for notes,
@@ -117,6 +125,7 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }

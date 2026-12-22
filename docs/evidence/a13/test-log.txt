@@ -1,0 +1,15 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a13.json
+# Run at: 2026-12-22T06:17Z
+OK   bar on empty cart == "hidden"
+NOTE back to Home, then add the same notebook again from a second visit
+OK   bar on Home == "View cart, 1 item, total ₹50.00"
+OK   2 x Rs.50 notebook + 1 x Rs.30 pen == "View cart, 3 items, total ₹130.00"
+SHOT bar-3-items-130.png
+OK   after decreasing notebook == "View cart, 2 items, total ₹80.00"
+OK   bar on Home == "View cart, 2 items, total ₹80.00"
+SHOT home-with-bar.png
+OK   View Cart route == "/cart"
+OK   basket after Back from /cart == "View cart, 2 items, total ₹80.00"
+OK   bar after removing all units == "hidden"
+# exit code: 0

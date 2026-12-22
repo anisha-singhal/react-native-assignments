@@ -1,0 +1,6 @@
+# Small phone 320x568: last item reachable
+OK   expect "3 products"
+OK   last product's button is above the floating bar after scrolling to the end == true
+EVAL {"lastButtonBottom":457,"barTop":496,"clear":true}
+SHOT last-item-reachable-small-phone.png
+# exit code: 0

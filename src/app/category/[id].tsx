@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FloatingCartBar, { FLOATING_CART_SPACE } from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -11,6 +13,7 @@ import { supabase } from '../../../utils/supabase';
 export default function CategoryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { totalItems } = useCart();
 
   const [category, setCategory] = useState<Category | null>(null);
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -133,7 +136,11 @@ export default function CategoryScreen() {
         keyExtractor={(item) => item?.id ?? 'layout-filler'}
         numColumns={2}
         columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.listContent}
+        // Leave room so the floating bar never covers the last row.
+        contentContainerStyle={[
+          styles.listContent,
+          totalItems > 0 && { paddingBottom: FLOATING_CART_SPACE },
+        ]}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.heading}>{category.name}</Text>
@@ -157,6 +164,7 @@ export default function CategoryScreen() {
           </View>
         }
       />
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }

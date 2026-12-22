@@ -45,6 +45,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-10` | Live category products + robust grid | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-11` | Shared cart foundation (Context) | Done |
 | `assignment-12` | ADD becomes a quantity selector | Done |
+| `assignment-13` | Floating cart summary | Done |
 
 ---
 
@@ -475,3 +476,26 @@ Schema: `category (1) ──< products (many)` via `products.category_id → cat
 | Decrement unknown id | Unit test: rows unchanged |
 | Navigate away and back | Masala Peanuts still 6, Oat Cookies still ADD |
 | Narrow card | 320 px wide: stepper fits ([screenshot](docs/evidence/a12/stepper-small-phone.png)) |
+
+---
+
+## A13: Floating cart summary
+
+**What I built**
+
+- `totalItems = cartItems.reduce((t, item) => t + item.count, 0)` and `totalAmount = cartItems.reduce((t, item) => t + item.product.price * item.count, 0)`. Both are recalculated from `cartItems` on every render inside the provider. There is no second `useState` for totals, so they can never disagree with the basket.
+  - Two units of one product are **2 items but 1 row**.
+- `src/components/FloatingCartBar.tsx` shows the item count, `₹{totalAmount.toFixed(2)}` and "View Cart ›". It returns `null` when the cart is empty and calls `router.push('/cart')` when tapped.
+- The bar is mounted on Home and on the category screen. While it is visible, both lists add `FLOATING_CART_SPACE` bottom padding so the last product is never hidden under the bar. The bar sits inside the screen, above the bottom tabs.
+- `src/app/cart.tsx` is a minimal placeholder route; A14 makes it the real cart.
+
+**Tests:** unit test for the totals ([output](docs/evidence/a13/cart-logic-test.txt)). App runs: [test-log.txt](docs/evidence/a13/test-log.txt), [test-log-small-phone.txt](docs/evidence/a13/test-log-small-phone.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| 2 × ₹50 notebook + 1 × ₹30 pen | "3 items, ₹130.00" ([screenshot](docs/evidence/a13/bar-3-items-130.png)) |
+| Decrease notebook once | "2 items, ₹80.00" |
+| Same item added on two visits to its category | Bar updated after each add, on Home and on Stationery |
+| Remove all units | Bar disappears |
+| View Cart → Back | Opens `/cart`; Back keeps "2 items, ₹80.00" |
+| Last item reachable (320×568) | After scrolling to the end, the last card's button bottom (457 px) is above the bar's top (496 px) ([screenshot](docs/evidence/a13/last-item-reachable-small-phone.png)) |

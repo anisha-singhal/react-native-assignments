@@ -1,7 +1,7 @@
 // Run: node scripts/cart-logic.test.mjs   (Node 23.6+ runs the .ts import directly)
 import assert from 'node:assert/strict';
 
-import { addProduct, decrementProduct, getCount } from '../src/context/cart-logic.ts';
+import { addProduct, decrementProduct, getCount, getTotalAmount, getTotalItems } from '../src/context/cart-logic.ts';
 
 const notebook = { id: '1', name: 'Spiral Notebook', image: '', category_id: '1', quantity: 'A5, 200 pages', price: 50 };
 const notebookA4 = { id: '8', name: 'Spiral Notebook', image: '', category_id: '3', quantity: 'A4, 300 pages', price: 95 };
@@ -43,5 +43,16 @@ let state = addProduct([], notebook);
 const queued = Array.from({ length: 5 }, () => (prev) => addProduct(prev, notebook));
 for (const update of queued) state = update(state);
 assert.equal(getCount(state, '1'), 6);
+
+// A13: two Rs.50 notebooks + one Rs.30 pen = 3 items, Rs.130; minus one notebook = 2 items, Rs.80
+const pen = { id: '2', name: 'Blue Gel Pen', image: '', category_id: '1', quantity: '1 pen', price: 30 };
+let basket = addProduct(addProduct(addProduct([], notebook), notebook), pen);
+assert.equal(getTotalItems(basket), 3);
+assert.equal(getTotalAmount(basket).toFixed(2), '130.00');
+basket = decrementProduct(basket, '1');
+assert.equal(getTotalItems(basket), 2);
+assert.equal(getTotalAmount(basket).toFixed(2), '80.00');
+assert.equal(getTotalItems([]), 0);
+assert.equal(getTotalAmount([]), 0);
 
 console.log('cart-logic: all tests passed');
