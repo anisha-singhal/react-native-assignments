@@ -49,6 +49,4 @@ example
 
 # Editor/assistant tool files (not part of the project)
 AGENTS.md
-CLAUDE.md
-.claude/
 .cursor/
