@@ -1,9 +1,10 @@
 import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
-import { Stack, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCart } from '@/context/CartContext';
 import { supabase } from '../../utils/supabase';
 
 type Problem = { message: string; action: 'retry' | 'signin' };
@@ -14,53 +15,76 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [attempt, setAttempt] = useState(0); // bump to retry
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const { clearCart } = useCart();
 
-  useEffect(() => {
-    let active = true;
-    // Start every check from a blank screen so an old user's details never show after a failure.
-    setUser(null);
-    setProblem(null);
-    setLoading(true);
+  // useFocusEffect re-checks every time this screen comes into focus (Back, tab switch, deep link),
+  // not only on first mount, so a signed-out session can never show old details.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      // Start every check from a blank screen so an old user's details never show after a failure.
+      setUser(null);
+      setProblem(null);
+      setLoading(true);
 
-    async function check() {
-      if (!supabase) {
-        setProblem({ message: 'Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.', action: 'retry' });
+      async function check() {
+        if (!supabase) {
+          setProblem({ message: 'Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.', action: 'retry' });
+          setLoading(false);
+          return;
+        }
+        // 1. Is there a session stored on this device?
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (!active) return;
+        if (sessionError) {
+          setProblem({ message: `Could not read your session: ${sessionError.message}`, action: 'signin' });
+          setLoading(false);
+          return;
+        }
+        if (!sessionData.session) {
+          router.replace('/signup'); // guest: go to the form, nothing private is rendered
+          return;
+        }
+        // 2. Ask the Auth server to confirm who this session belongs to.
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (!active) return;
+        if (userError || !userData.user) {
+          setProblem(
+            userError && isAuthRetryableFetchError(userError)
+              ? { message: 'Could not reach the server. Check your connection and try again.', action: 'retry' }
+              : { message: 'Your session has expired or is no longer valid. Please sign in again.', action: 'signin' },
+          );
+          setLoading(false);
+          return;
+        }
+        setUser(userData.user);
         setLoading(false);
-        return;
       }
-      // 1. Is there a session stored on this device?
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (!active) return;
-      if (sessionError) {
-        setProblem({ message: `Could not read your session: ${sessionError.message}`, action: 'signin' });
-        setLoading(false);
-        return;
-      }
-      if (!sessionData.session) {
-        router.replace('/signup'); // guest: go to the form, nothing private is rendered
-        return;
-      }
-      // 2. Ask the Auth server to confirm who this session belongs to.
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (!active) return;
-      if (userError || !userData.user) {
-        setProblem(
-          userError && isAuthRetryableFetchError(userError)
-            ? { message: 'Could not reach the server. Check your connection and try again.', action: 'retry' }
-            : { message: 'Your session has expired or is no longer valid. Please sign in again.', action: 'signin' },
-        );
-        setLoading(false);
-        return;
-      }
-      setUser(userData.user);
-      setLoading(false);
+
+      check();
+      return () => {
+        active = false;
+      };
+  }, [attempt, router]),
+  );
+
+  const handleLogout = async () => {
+    if (!supabase || signingOut) return;
+    setSigningOut(true);
+    setLogoutError('');
+    // scope 'local' signs out this device only.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    setSigningOut(false);
+    if (error) {
+      setLogoutError(`Sign out did not complete: ${error.message}`);
+      return;
     }
-
-    check();
-    return () => {
-      active = false;
-    };
-  }, [attempt, router]);
+    clearCart(); // the next person on this phone must not see this basket
+    setUser(null);
+    router.replace('/signup');
+  };
 
   if (loading) {
     return (
@@ -112,6 +136,21 @@ export default function ProfileScreen() {
         <Text style={styles.muted}>Member since {joined}</Text>
       </View>
       <PrimaryButton label="Back to Home" onPress={() => router.replace('/')} />
+      <Pressable
+        style={({ pressed }) => [styles.logout, (pressed || signingOut) && styles.pressed]}
+        onPress={handleLogout}
+        disabled={signingOut}
+        accessibilityRole="button"
+        accessibilityLabel="Log out"
+        accessibilityState={{ disabled: signingOut, busy: signingOut }}
+      >
+        {signingOut ? <ActivityIndicator color="#B91C1C" /> : <Text style={styles.logoutText}>Log out</Text>}
+      </Pressable>
+      {logoutError !== '' && (
+        <Text style={styles.problem} accessibilityRole="alert">
+          {logoutError}
+        </Text>
+      )}
     </SafeAreaView>
   );
 }
@@ -204,6 +243,19 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  logout: {
+    marginTop: 12,
+    borderWidth: 1.5,
+    borderColor: '#B91C1C',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  logoutText: {
+    color: '#B91C1C',
+    fontWeight: 'bold',
+    fontSize: 15,
   },
   buttonText: {
     color: '#FFFFFF',

@@ -51,6 +51,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-16` | Signup / sign-in form | Done (keyboard behaviour still to check on a phone) |
 | `assignment-17` | Form connected to Supabase Auth | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-18` | Protected profile screen | Done (tested on local Supabase); hosted-project run pending |
+| `assignment-19` | Session persistence + logout | Done on web (local Supabase); native restart test pending |
 
 ---
 
@@ -704,3 +705,40 @@ Output: [auth-validation-test.txt](docs/evidence/a16/auth-validation-test.txt). 
 | Missing metadata | User created without `full_name` → "CampusStore student", initials NA ([screenshot](docs/evidence/a18/profile-missing-metadata.png)) |
 | Invalid session | User deleted on the server while signed in → "session … no longer valid", no email or name shown, Sign In → `/signup` ([screenshot](docs/evidence/a18/profile-invalid-session.png)) |
 | Offline, then retry | Auth blocked → "Could not reach the server" + Retry, no details ([screenshot](docs/evidence/a18/profile-offline-retry.png)); unblocked → Retry → profile |
+
+---
+
+## A19: Session persistence and logout
+
+**What I built**
+
+- `utils/supabase.ts` now passes auth options:
+  - phones: `storage: AsyncStorage` (installed with `npx expo install @react-native-async-storage/async-storage`)
+  - web: the SDK's default `localStorage`
+  - `persistSession: true`, `autoRefreshToken: true`, `detectSessionInUrl: false`
+
+  The SDK alone reads and writes the session. The app never stores tokens, passwords or an "isLoggedIn" flag itself.
+- `src/app/_layout.tsx`: on phones an `AppState` listener calls `startAutoRefresh()` when the app is active and `stopAutoRefresh()` when it goes to the background. The listener is removed in the effect cleanup.
+- Profile:
+  - The check now runs in `useFocusEffect`, so it re-runs every time the screen is focused (Back, deep link, tab switch), not only on first mount.
+  - **Log out** calls `supabase.auth.signOut({ scope: 'local' })` (this device only). The button is disabled with a spinner while the request runs.
+  - On success: `clearCart()`, `setUser(null)`, `router.replace('/signup')`.
+  - On error: shows "Sign out did not complete: …" and stays on the page. It never claims success.
+- Guest browsing is unchanged: the catalogue never needs a session.
+
+**Session persistence vs cart persistence:** the **session** is persisted by supabase-js in AsyncStorage/localStorage, so you stay signed in after a restart. The **cart** is not persisted; it is React state and resets on restart (A15). The two are separate on purpose.
+
+**Not production security:** storing the session in AsyncStorage (unencrypted) is the classroom setup. A production app would consider encrypted storage, server-side session revocation policy, device binding and so on. The real data protection remains RLS on the database.
+
+**Observed SDK behaviour worth knowing:** with `scope: 'local'` the SDK removes the session from this device **before** it calls the server. When the server cannot be reached, `signOut` returns an error, and the app shows it and does not navigate. The device is already signed out, though, so reopening the profile redirects to sign-in.
+
+**Tests (Expo web + headless Chrome, local Supabase stack, throwaway users):** [test-log.txt](docs/evidence/a19/test-log.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| Sign in, fully close and reopen, open profile | Left the app (`about:blank`), reloaded `/profile` → still "Asha Rao" ([screenshot](docs/evidence/a19/profile-after-restart.png)) |
+| Sign out: redirect, basket cleared | Basket "2 items ₹105.00" → Log out (pressed 3× with a slow server → **1** logout request) → `/signup`, session entry removed, bar hidden, products show ADD |
+| Back / deep link cannot show the old profile | Back: no profile details visible; `/profile` → `/signup`; the DOM observer saw no private text |
+| Second account | Signed up "Meera Iyer" → profile shows only Meera; no Asha name or email ([screenshot](docs/evidence/a19/profile-second-account.png)) |
+| Logout failure | Auth blocked → "Sign out did not complete: Failed to fetch", stays on profile ([screenshot](docs/evidence/a19/logout-failure.png)); guest catalogue still loads |
+| Native restart / AsyncStorage / AppState | **Not tested here** (no simulator on this machine). Test on a phone: sign in, swipe the app away, reopen, open profile |

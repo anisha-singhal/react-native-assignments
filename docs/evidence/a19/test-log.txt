@@ -1,0 +1,44 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a19.json
+# Run at: 2026-12-22T06:35Z
+NOTE 1. Session survives a full restart of the web app
+OK   expect "Asha Rao"
+NOTE (left the app; now open it again from scratch)
+OK   expect "Asha Rao"
+OK   stored session entries (managed by supabase-js) == 1
+SHOT profile-after-restart.png
+NOTE 2. Basket + logout
+OK   basket before logout == "View cart, 2 items, total ₹105.00"
+NOTE full load resets the in-memory cart, so add again through client navigation
+OK   basket right before opening profile / logout == "View cart, 2 items, total ₹105.00"
+OK   expect "Asha Rao"
+NOTE delaying Supabase Auth responses by 1500 ms
+NOTE pressed "Log out" 3 times quickly
+OK   requests matching "/auth/v1/logout" == 1
+NOTE delaying Supabase Auth responses by 0 ms
+OK   after logout == "/signup"
+OK   stored session entries == 0
+OK   basket cleared on logout == "hidden"
+OK   expect "Stationery"
+NOTE guest catalogue still loads
+OK   Oat Cookies shows ADD again == 1
+NOTE Back / deep link after logout
+OK   profile details visible after Back == false
+OK   deep link /profile == "/signup"
+OK   private text ever rendered == false
+NOTE 3. Second test account
+OK   expect "Meera Iyer"
+OK   absent "Asha Rao"
+OK   absent "asha.a17@example.test"
+SHOT profile-second-account.png
+NOTE 4. Logout failure (Auth requests blocked)
+NOTE blocking Supabase Auth requests
+OK   stayed on profile (no false success) == "/profile"
+EVAL ["Sign out did not complete: Failed to fetch"]
+SHOT logout-failure.png
+OK   stored session entries after the failed logout (SDK removes the local session before calling the server) == 0
+NOTE unblocked Supabase Auth requests
+OK   reopening profile after the failed logout == "/signup"
+OK   expect "Stationery"
+NOTE guest catalogue accessible
+# exit code: 0
