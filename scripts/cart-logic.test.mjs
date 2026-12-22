@@ -1,7 +1,7 @@
 // Run: node scripts/cart-logic.test.mjs   (Node 23.6+ runs the .ts import directly)
 import assert from 'node:assert/strict';
 
-import { addProduct, decrementProduct, getCount, getTotalAmount, getTotalItems } from '../src/context/cart-logic.ts';
+import { addProduct, decrementProduct, getCount, getTotalAmount, getTotalItems, removeProduct } from '../src/context/cart-logic.ts';
 
 const notebook = { id: '1', name: 'Spiral Notebook', image: '', category_id: '1', quantity: 'A5, 200 pages', price: 50 };
 const notebookA4 = { id: '8', name: 'Spiral Notebook', image: '', category_id: '3', quantity: 'A4, 300 pages', price: 95 };
@@ -54,5 +54,19 @@ assert.equal(getTotalItems(basket), 2);
 assert.equal(getTotalAmount(basket).toFixed(2), '80.00');
 assert.equal(getTotalItems([]), 0);
 assert.equal(getTotalAmount([]), 0);
+
+// A14: Rs.80 x 2 + Rs.25 x 3 = 5 units, 2 rows, Rs.235; remove the Rs.80 row -> Rs.75
+const cookies = { id: '5', name: 'Oat Cookies', image: '', category_id: '2', quantity: '200 g', price: 80 };
+const peanuts = { id: '4', name: 'Masala Peanuts', image: '', category_id: '2', quantity: '150 g', price: 25 };
+let cart14 = [];
+for (let i = 0; i < 2; i++) cart14 = addProduct(cart14, cookies);
+for (let i = 0; i < 3; i++) cart14 = addProduct(cart14, peanuts);
+assert.equal(cart14.length, 2);
+assert.equal(getTotalItems(cart14), 5);
+assert.equal(getTotalAmount(cart14).toFixed(2), '235.00');
+cart14 = removeProduct(cart14, '5');
+assert.equal(cart14.length, 1);
+assert.equal(getCount(cart14, '4'), 3); // the unrelated row is untouched
+assert.equal(getTotalAmount(cart14).toFixed(2), '75.00');
 
 console.log('cart-logic: all tests passed');

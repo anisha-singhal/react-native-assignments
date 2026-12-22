@@ -2,13 +2,22 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { CartItem } from '@/types/cart';
 import type { Product } from '@/types/product';
-import { addProduct, decrementProduct, getCount, getTotalAmount, getTotalItems } from './cart-logic';
+import {
+  addProduct,
+  decrementProduct,
+  getCount,
+  getTotalAmount,
+  getTotalItems,
+  removeProduct,
+} from './cart-logic';
 
 type CartContextType = {
   cartItems: CartItem[];
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
+  removeFromCart: (productId: string) => void;
+  clearCart: () => void;
   totalItems: number;
   totalAmount: number;
 };
@@ -23,6 +32,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addToCart = (product: Product) => setCartItems((prev) => addProduct(prev, product));
   const decrementQuantity = (productId: string) =>
     setCartItems((prev) => decrementProduct(prev, productId));
+  const removeFromCart = (productId: string) =>
+    setCartItems((prev) => removeProduct(prev, productId));
+  const clearCart = () => setCartItems([]);
   const getProductCount = (productId: string) => getCount(cartItems, productId);
   // Derived on every render from cartItems: no second useState for totals.
   const totalItems = getTotalItems(cartItems);
@@ -34,6 +46,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addToCart,
         decrementQuantity,
         getProductCount,
+        removeFromCart,
+        clearCart,
         totalItems,
         totalAmount,
       }}>

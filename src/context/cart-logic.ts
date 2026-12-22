@@ -25,6 +25,11 @@ export function decrementProduct(items: CartItem[], productId: string): CartItem
     .filter((item) => item.count > 0);
 }
 
+// Drop the whole row for one product; every other row is kept as it is.
+export function removeProduct(items: CartItem[], productId: string): CartItem[] {
+  return items.filter((item) => item.product.id !== productId);
+}
+
 // Totals are always calculated from the items, never stored separately, so they cannot drift.
 export function getTotalItems(items: CartItem[]): number {
   return items.reduce((total, item) => total + item.count, 0);

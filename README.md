@@ -46,6 +46,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-11` | Shared cart foundation (Context) | Done |
 | `assignment-12` | ADD becomes a quantity selector | Done |
 | `assignment-13` | Floating cart summary | Done |
+| `assignment-14` | Interactive cart screen | Done |
 
 ---
 
@@ -499,3 +500,28 @@ Schema: `category (1) ──< products (many)` via `products.category_id → cat
 | Remove all units | Bar disappears |
 | View Cart → Back | Opens `/cart`; Back keeps "2 items, ₹80.00" |
 | Last item reachable (320×568) | After scrolling to the end, the last card's button bottom (457 px) is above the bar's top (496 px) ([screenshot](docs/evidence/a13/last-item-reachable-small-phone.png)) |
+
+---
+
+## A14: Interactive cart screen
+
+**What I built**
+
+- `src/app/cart.tsx` is a `FlatList` of cart rows with `keyExtractor={item => item.product.id}`, so there is exactly one row per product id.
+- `src/components/CartRow.tsx` receives a `CartItem` plus `onIncrease` / `onDecrease` / `onRemove` callbacks. It shows the image, name, pack size, unit price, a − count + stepper, the line total (`price × count`) and a Remove button.
+  - The row has no cart logic of its own. It calls the provider's `addToCart`, `decrementQuantity` and the new `removeFromCart(productId)` (`filter` drops that row only).
+- **Clear cart** asks first. `confirmAlert` in `src/utils/alert.ts` uses `Alert.alert` with Cancel / Clear on phones and `window.confirm` on web. Only "Clear" calls `clearCart()`.
+- The footer shows `totalItems` and `totalAmount` from the same provider as the product cards and the floating bar, so the three can never disagree.
+- An empty cart shows 🛒 "Your cart is empty" and a **Start Shopping** button (goes back, or to Home if there is no history). There is no total and no checkout button.
+
+**Tests:** unit ([output](docs/evidence/a14/cart-logic-test.txt)); app run [test-log.txt](docs/evidence/a14/test-log.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| ₹80 × 2 + ₹25 × 3 | 2 rows, line totals ₹160.00 and ₹75.00, footer "5 items, ₹235.00" ([screenshot](docs/evidence/a14/cart-235.png)) |
+| +/− on the cart screen | 6 items ₹260.00 → back to 5 items ₹235.00 |
+| Remove the ₹80 row | Only Masala Peanuts × 3 left, ₹75.00 |
+| Cancel Clear Cart | Dialog shown, nothing changed (3 items, ₹75.00) |
+| Confirm Clear Cart | Empty view, no footer, no checkout, floating bar hidden ([screenshot](docs/evidence/a14/cart-empty.png)) |
+| Back to the catalogue | Cleared products show ADD again |
+| Sync after Back | + on the cart screen → product card shows 2 and bar shows "2 items, ₹90.00" on the category and on Home |
