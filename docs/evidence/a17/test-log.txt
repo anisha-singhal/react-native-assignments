@@ -1,0 +1,38 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a17.json
+# Run at: 2026-12-22T06:31Z
+NOTE Accounts below are throwaway test users on the LOCAL Supabase stack
+NOTE delaying Supabase Auth responses by 2000 ms
+NOTE pressed "Create account" 4 times quickly
+SHOT signup-pending.png
+OK   submit disabled while pending == "true"
+OK   requests matching "/auth/v1/signup" == 1
+NOTE delaying Supabase Auth responses by 0 ms
+OK   valid session opens profile == "/profile"
+SHOT signup-success-profile.png
+NOTE Wrong password
+OK   error shown == ["Invalid login credentials"]
+OK   did not navigate == "/signup"
+SHOT signin-wrong-password.png
+NOTE Offline (Auth requests fail)
+NOTE blocking Supabase Auth requests
+OK   offline error == ["Could not reach the server. Check your connection and try again."]
+OK   did not navigate == "/signup"
+SHOT signin-offline.png
+NOTE unblocked Supabase Auth requests
+NOTE Correct sign-in, pressed 3 times quickly
+NOTE delaying Supabase Auth responses by 1500 ms
+NOTE pressed "Sign in" 3 times quickly
+OK   requests matching "/auth/v1/token" == 1
+NOTE delaying Supabase Auth responses by 0 ms
+OK   signed in == "/profile"
+OK   8 console lines checked, none contain a token or the test password
+# exit code: 0
+
+# auth.users on the local stack after the run (stand-in for the Supabase Auth dashboard; passwords are stored hashed by Supabase, never by this app):
+            email            | full_name  | confirmed 
+-----------------------------+------------+-----------
+ ravi.nosession@example.test | Ravi Kumar | f
+ asha.a17@example.test       | Asha Rao   | t
+(2 rows)
+

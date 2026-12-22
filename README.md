@@ -49,6 +49,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-14` | Interactive cart screen | Done |
 | `assignment-15` | Hardened shopping flow | Done |
 | `assignment-16` | Signup / sign-in form | Done (keyboard behaviour still to check on a phone) |
+| `assignment-17` | Form connected to Supabase Auth | Done (tested on local Supabase); hosted-project run pending |
 
 ---
 
@@ -635,3 +636,41 @@ Output: [auth-validation-test.txt](docs/evidence/a16/auth-validation-test.txt). 
 | Valid submission | Local message "…you are not signed in" ([screenshot](docs/evidence/a16/signup-valid-local-message.png)) |
 | Small screen | On 320×568 the submit button scrolls fully into view |
 | Keyboard covering submit | **Not checked yet.** There is no on-screen keyboard on web; check on a phone |
+
+---
+
+## A17: Connect the form to Supabase Auth
+
+**What I built**
+
+- The form reuses `utils/supabase.ts` (public URL + publishable key only). If the client is `null` the form shows the configuration error and sends nothing.
+- Signup calls `supabase.auth.signUp({ email, password, options: { data: { full_name } } })`. The name is saved as `user_metadata.full_name`.
+- Sign-in calls `supabase.auth.signInWithPassword({ email, password })`.
+- Passwords go only to Supabase Auth, which stores them hashed. The app never writes a password to its own tables or to logs.
+- While a request is pending:
+  - an `inFlight` **ref** blocks a second submit straight away (state would only update on the next render)
+  - the button is disabled (`accessibilityState.busy`) and shows an `ActivityIndicator`
+  - the mode switch is locked
+- Errors are shown, never thrown:
+  - Supabase error messages (e.g. "Invalid login credentials") are shown as they are
+  - network failures (`isAuthRetryableFetchError`, plus a `catch` for anything thrown) show "Could not reach the server…"
+- Passwords are cleared after a successful response.
+- Only a response that **contains a `session`** counts as signed in, and then calls `router.replace('/profile')`. A user without a session (email confirmation on) gets "Check your email… You are not signed in yet." and stays on the form.
+- `src/app/profile.tsx` is a placeholder until A18.
+
+**Tests (Expo web + headless Chrome against a local Supabase stack, throwaway `@example.test` users):** [test-log.txt](docs/evidence/a17/test-log.txt), [test-log-no-session.txt](docs/evidence/a17/test-log-no-session.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| New account → valid session → profile | Lands on `/profile`; `auth.users` has the user with `full_name = Asha Rao` |
+| Wrong password | "Invalid login credentials", stays on `/signup` ([screenshot](docs/evidence/a17/signin-wrong-password.png)) |
+| Offline | Auth requests blocked → "Could not reach the server…", stays on `/signup` |
+| Repeated presses while pending | Pressed Create account 4× / Sign in 3× with a 2 s / 1.5 s delay → exactly **1** `/auth/v1/signup` and **1** `/auth/v1/token` request; button disabled ([screenshot](docs/evidence/a17/signup-pending.png)) |
+| Signup without a session | Local auth restarted with email confirmation on → "Check your email… not signed in", no stored session, no profile; sign-in → "Email not confirmed" ([screenshot](docs/evidence/a17/signup-no-session.png)) |
+| No credentials in logs | All browser console lines checked: no token, no `access_token`, no test password |
+
+**Still to do on my own project:**
+
+1. Use a **separate development** project. For the classroom flow, turn off "Confirm email" (Authentication → Sign In / Providers → Email) to get immediate sessions. Never do this on a production project.
+2. Sign up a test account in the app and screenshot it in Authentication → Users (hide the email if needed).
+3. Re-run wrong password and airplane mode on the phone, and record the demo.

@@ -1,6 +1,8 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { Stack, useRouter } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { validateAuthForm, type AuthErrors, type AuthMode } from '@/utils/auth-validation';
+import { supabase } from '../../utils/supabase';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -23,11 +26,17 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<AuthErrors>({});
   const [message, setMessage] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  // A ref changes immediately (state waits for the next render), so a fast double tap cannot send twice.
+  const inFlight = useRef(false);
 
   const isSignup = mode === 'signup';
 
   // Switching mode clears passwords and old messages so nothing stale carries over.
   const switchMode = () => {
+    if (submitting) return;
+    setAuthError('');
     setMode(isSignup ? 'signin' : 'signup');
     setPassword('');
     setConfirmPassword('');
@@ -35,19 +44,54 @@ export default function SignupScreen() {
     setMessage('');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (inFlight.current) return;
+    setMessage('');
+    setAuthError('');
+
     const found = validateAuthForm(mode, { fullName, email, password, confirmPassword });
     setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setMessage('');
+    if (Object.keys(found).length > 0) return;
+
+    if (!supabase) {
+      setAuthError('Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.');
       return;
     }
-    // A16: the form is valid, but nobody is signed in yet. Supabase Auth is connected in A17.
-    setMessage(
-      isSignup
-        ? `Form looks good, ${fullName.trim()}. Account creation is coming next; you are not signed in.`
-        : 'Form looks good. Sign-in is coming next; you are not signed in.',
-    );
+
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      const { data, error } = isSignup
+        ? await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+            options: { data: { full_name: fullName.trim() } }, // stored as user_metadata.full_name
+          })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+
+      if (error) {
+        // Network failures come back as a retryable fetch error, not as a thrown exception.
+        setAuthError(
+          isAuthRetryableFetchError(error)
+            ? 'Could not reach the server. Check your connection and try again.'
+            : error.message,
+        );
+        return;
+      }
+      setPassword('');
+      setConfirmPassword('');
+      // A user without a session is NOT signed in (e.g. email confirmation is switched on).
+      if (data.session) {
+        router.replace('/profile');
+      } else {
+        setMessage('Account created. Check your email to confirm it, then sign in. You are not signed in yet.');
+      }
+    } catch {
+      setAuthError('Could not reach the server. Check your connection and try again.');
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -101,13 +145,25 @@ export default function SignupScreen() {
           )}
 
           <Pressable
-            style={({ pressed }) => [styles.submit, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.submit, (pressed || submitting) && styles.pressed]}
             onPress={handleSubmit}
+            disabled={submitting}
             accessibilityRole="button"
             accessibilityLabel={isSignup ? 'Create account' : 'Sign in'}
+            accessibilityState={{ disabled: submitting, busy: submitting }}
           >
-            <Text style={styles.submitText}>{isSignup ? 'Create account' : 'Sign in'}</Text>
+            {submitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.submitText}>{isSignup ? 'Create account' : 'Sign in'}</Text>
+            )}
           </Pressable>
+
+          {authError !== '' && (
+            <Text style={[styles.message, styles.authError]} accessibilityRole="alert">
+              {authError}
+            </Text>
+          )}
 
           {message !== '' && (
             <Text style={styles.message} accessibilityRole="alert">
@@ -238,6 +294,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#E0F2FE',
     borderRadius: 8,
     padding: 10,
+  },
+  authError: {
+    backgroundColor: '#FEE2E2',
+    color: '#991B1B',
   },
   switch: {
     marginTop: 16,

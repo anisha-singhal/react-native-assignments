@@ -1,0 +1,10 @@
+# No-session signup check (local auth with email confirmation enabled)
+NOTE Local auth restarted with email confirmation ON (enable_confirmations = true)
+OK   no-session message == ["Account created. Check your email to confirm it, then sign in. You are not signed in yet."]
+OK   stayed on signup (no profile) == "/signup"
+OK   password cleared == ""
+OK   no stored session == 0
+SHOT signup-no-session.png
+OK   unconfirmed sign-in refused == ["Email not confirmed"]
+OK   did not navigate == "/signup"
+# exit code: 0
