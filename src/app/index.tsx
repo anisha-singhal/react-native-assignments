@@ -1,7 +1,18 @@
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CategoryCard from '@/components/CategoryCard';
+import { categories, type Category } from '@/data/categories';
+import { showAlert } from '@/utils/alert';
+
 export default function HomeScreen() {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleCategoryPress = (category: Category) => {
+    showAlert(category.name, `${category.name} items are coming soon!`);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* HEADER: brand on the left, campus badge on the right */}
@@ -22,15 +33,33 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* SEARCH: uncontrolled for now (state comes in A2) */}
+      {/* SEARCH: controlled input; we only preview the query, no filtering yet */}
       <View style={styles.searchBox}>
         <Text style={styles.searchIcon}>🔍</Text>
         <TextInput
           style={styles.searchInput}
           placeholder="Search notebooks, snacks, bottles..."
           placeholderTextColor="#94A3B8"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Search CampusStore"
         />
+        {searchQuery.length > 0 && (
+          <Pressable
+            onPress={() => setSearchQuery('')}
+            style={styles.clearButton}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <Text style={styles.clearText}>✕</Text>
+          </Pressable>
+        )}
       </View>
+      {searchQuery.trim().length > 0 && (
+        <Text style={styles.searchPreview}>Searching for: {searchQuery.trim()}</Text>
+      )}
 
       {/* SCROLLABLE CONTENT */}
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -40,9 +69,14 @@ export default function HomeScreen() {
           snacks for late-night study sessions, bottles for the walk across
           campus, and essentials for your hostel room.
         </Text>
-        <Text style={styles.sectionText}>
-          Category cards will appear here soon.
-        </Text>
+
+        <View style={styles.grid}>
+          {categories.map((category) => (
+            <View key={category.id} style={styles.gridCell}>
+              <CategoryCard category={category} onPress={handleCategoryPress} />
+            </View>
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -126,6 +160,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#0F172A',
   },
+  clearButton: {
+    padding: 8,
+  },
+  clearText: {
+    fontSize: 16,
+    color: '#64748B',
+  },
+  searchPreview: {
+    marginHorizontal: 20,
+    marginTop: 10,
+    fontSize: 14,
+    color: '#475569',
+  },
   scrollContent: {
     padding: 20,
   },
@@ -140,5 +187,15 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: '#475569',
     marginBottom: 12,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -6,
+    rowGap: 12,
+  },
+  gridCell: {
+    width: '33.333%',
+    paddingHorizontal: 6,
   },
 });

@@ -21,6 +21,7 @@ npx tsc --noEmit        # type check
 | Tag | Milestone | Status |
 |-----|-----------|--------|
 | `assignment-1` | Static CampusStore home shell | Done |
+| `assignment-2` | Controlled search + reusable category grid | Done |
 
 ---
 
@@ -44,3 +45,31 @@ Template change: on web, the Expo template's tab bar floated over the top of the
 | Type check | `npx tsc --noEmit` | Passes |
 
 Evidence: [home.png](docs/evidence/a01/home.png), [home-small-phone.png](docs/evidence/a01/home-small-phone.png) (Expo web, headless Chrome, 390×844 and 320×568).
+
+---
+
+## A2: Controlled search and data-driven categories
+
+**What I built**
+
+- `searchQuery` state with `useState`. The `TextInput` is *controlled*: `value={searchQuery}` and `onChangeText={setSearchQuery}`, so React state is the single source of truth for the text.
+- The clear button (✕) only renders when `searchQuery.length > 0`. "Searching for: …" only renders when `searchQuery.trim()` is not empty. No filtering yet.
+- `src/data/categories.ts` exports the `Category` type (`{ id: string; name: string; image: string }`) and six campus categories. Lab Supplies is intentionally empty (used later to test the empty state).
+- `src/components/CategoryCard.tsx` takes `category: Category` and `onPress: (category: Category) => void`. It is a `Pressable` with an accessible label, an `Image` and the name.
+- Home renders the grid with `categories.map(...)`, using `key={category.id}` (a stable ID, not the array index). The grid is three columns: `flexDirection: 'row'` + `flexWrap: 'wrap'` and each cell is `33.333%` wide.
+- Tapping a card shows an alert with that category's name. `src/utils/alert.ts` calls `Alert.alert` on phones; on web it uses `window.alert`, because React Native Web's `Alert.alert` does nothing.
+
+Images are temporary placehold.co PNGs (no real product photos yet).
+
+**How to test**
+
+| Case | Steps | Observed |
+|------|-------|----------|
+| Controlled input | Type `  gel pen ` | "Searching for: gel pen" appears, ✕ appears |
+| Clear | Tap ✕ | Input empties, preview and ✕ disappear |
+| Spaces only | Type three spaces | No preview (trim) |
+| Data-driven grid | Open Home | 6 cards from the array, image + name |
+| Alert per card | Tap Stationery, Bottles, Lab Supplies | Each alert names the tapped category |
+| A1 intact | Open Home | Header, location, intro text unchanged |
+
+Evidence: [home-grid.png](docs/evidence/a02/home-grid.png), [search-preview.png](docs/evidence/a02/search-preview.png), [test-log.txt](docs/evidence/a02/test-log.txt) (automated run on Expo web; on web the alert is the browser dialog, which the log records).

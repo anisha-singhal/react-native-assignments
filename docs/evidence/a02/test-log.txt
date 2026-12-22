@@ -1,0 +1,22 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a2.json
+# Run at: 2026-12-22T05:59Z
+OK   expect "Stationery"
+OK   expect "Snacks"
+OK   expect "Study Gear"
+OK   expect "Bottles"
+OK   expect "Room Essentials"
+OK   expect "Lab Supplies"
+SHOT home-grid.png
+OK   absent "Searching for:"
+OK   expect "Searching for: gel pen"
+OK   expect "[aria-label='Clear search']"
+SHOT search-preview.png
+OK   absent "Searching for:"
+EVAL true
+OK   absent "Searching for:"
+DIALOG: "Stationery\n\nStationery items are coming soon!"
+DIALOG: "Bottles\n\nBottles items are coming soon!"
+DIALOG: "Lab Supplies\n\nLab Supplies items are coming soon!"
+OK   expect "Shop by Category"
+# exit code: 0
