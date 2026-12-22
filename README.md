@@ -24,6 +24,7 @@ npx tsc --noEmit        # type check
 | `assignment-2` | Controlled search + reusable category grid | Done |
 | `assignment-3` | Stack + Tabs + dynamic category route | Done |
 | `assignment-4` | Typed products + filtering + reusable ProductCard | Done |
+| `assignment-5` | FlatList catalogue + empty / not-found states | Done |
 
 ---
 
@@ -132,3 +133,73 @@ Evidence: [category-stationery.png](docs/evidence/a03/category-stationery.png), 
 | Unknown category | `/category/999` | "Category not found" still shown |
 
 Evidence: [category-snacks.png](docs/evidence/a04/category-snacks.png), [test-log.txt](docs/evidence/a04/test-log.txt).
+
+---
+
+## A5: Complete browsing experience (end of Set 1)
+
+**What I built**
+
+- The category screen now uses a two-column `FlatList`:
+  - `data`: the filtered products
+  - `renderItem={({ item }) => ...}`: receives `{ item }` and returns one card
+  - `keyExtractor`: returns the product's stable `id`
+  - `numColumns={2}` with `columnWrapperStyle` for the gap between the two columns
+  - `ListHeaderComponent`: the category title and product count
+  - `ListEmptyComponent`: "Nothing here yet" for a real category with zero products (Lab Supplies)
+- Odd product counts: each cell is `flex: 1`, so a lone last card would stretch to full width. When the count is odd I add one `null` cell to the end of the list. It renders as an empty half-width cell and is not included in the count. It is UI only, not a product.
+- An unknown ID returns a separate "Category not found" view (🧭 icon, the bad ID and a Go to Home button that calls `router.replace('/')`). It is different from the empty-category view.
+- ADD still only shows the product-specific alert.
+
+**Navigation flow**
+
+```text
+(tabs) Home  --tap category card-->  category/[id]  --Back-->  Home
+   |                                   |-- valid, has products -> 2-column FlatList
+   |                                   |-- valid, 0 products   -> ListEmptyComponent
+   |                                   `-- unknown id          -> Category not found -> Go to Home
+(tabs) Explore
+```
+
+**Folder tree (end of Set 1)**
+
+```text
+src/
+  app/
+    _layout.tsx            root Stack
+    (tabs)/_layout.tsx     tabs
+    (tabs)/index.tsx       Home
+    (tabs)/explore.tsx     Explore (template screen)
+    category/[id].tsx      dynamic category screen
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts          Category type + 6 categories
+    products.ts            Product type + 15 products
+  utils/
+    alert.ts               Alert.alert on phones, window.alert on web
+```
+
+**TypeScript models**
+
+```ts
+type Category = { id: string; name: string; image: string };
+type Product  = { id: string; categoryId: string; name: string; price: number; quantity: string; image: string };
+```
+
+**Test scenarios**
+
+| Case | Steps | Observed |
+|------|-------|----------|
+| Routing for every category | Type "calculator" in search, open each of the 6 categories, press Back each time | Each screen lists exactly its products; the search preview is still there after every Back |
+| Two per row, odd count | Stationery, Study Gear, Room Essentials (3 each) | The ADD buttons' right edges measure `[178, 363, 178]` px: the third card is the same width as the first |
+| Valid empty vs invalid | `/category/6` vs `/category/999` | "Nothing here yet" vs "Category not found" (different screens) |
+| Go to Home | Press it on the not-found view | Lands on `/` |
+| ADD | Protein Energy Bar | "Cart for Protein Energy Bar is coming soon!" |
+| Tabs | Explore, then Home | Both work |
+| Small phone | 320×568 | Cards stay readable |
+
+Evidence: [category-odd-count.png](docs/evidence/a05/category-odd-count.png), [category-empty.png](docs/evidence/a05/category-empty.png), [category-not-found.png](docs/evidence/a05/category-not-found.png), [category-small-phone.png](docs/evidence/a05/category-small-phone.png), [home.png](docs/evidence/a05/home.png), [test-log.txt](docs/evidence/a05/test-log.txt).
+
+Housekeeping: removed `AGENTS.md` from the Expo template and ignored editor/assistant config files in `.gitignore`.

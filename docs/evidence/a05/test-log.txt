@@ -1,0 +1,38 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a5.json
+# Run at: 2026-12-22T06:03Z
+OK   expect "Searching for: calculator"
+OK   expect "3 product"
+OK   products on Stationery == ["Spiral Notebook","Blue Gel Pen","Highlighter Set"]
+EVAL [178,363,178]
+SHOT category-odd-count.png
+OK   expect "Searching for: calculator"
+OK   expect "4 product"
+OK   products on Snacks == ["Masala Peanuts","Oat Cookies","Instant Noodles Cup","Protein Energy Bar"]
+OK   expect "Searching for: calculator"
+OK   expect "3 product"
+OK   products on Study Gear == ["Spiral Notebook","Scientific Calculator","Sticky Notes Cube"]
+EVAL [178,363,178]
+OK   expect "Searching for: calculator"
+OK   expect "2 product"
+OK   products on Bottles == ["Steel Water Bottle","Insulated Flask"]
+OK   expect "Searching for: calculator"
+OK   expect "3 product"
+OK   products on Room Essentials == ["Laundry Bag","Extension Board","Clothes Hangers"]
+EVAL [178,363,178]
+OK   expect "Searching for: calculator"
+OK   expect "0 product"
+OK   products on Lab Supplies == []
+OK   expect "Nothing here yet"
+SHOT category-empty.png
+OK   expect "Searching for: calculator"
+DIALOG: "Coming soon\n\nCart for Protein Energy Bar is coming soon!"
+OK   expect "Category not found"
+OK   absent "Nothing here yet"
+SHOT category-not-found.png
+EVAL "/"
+OK   expect "Shop by Category"
+EVAL "/explore"
+OK   expect "Shop by Category"
+SHOT home.png
+# exit code: 0
