@@ -1,0 +1,10 @@
+# 2026-12-22T06:51Z final checks
+$ npx tsc --noEmit
+(no errors)
+$ npm run test:cart
+cart-logic: all tests passed
+$ npm run test:auth
+auth-validation: all tests passed
+$ npx expo export --platform web
+node_modules/expo-router/assets/error.d1ea1496f9057eb392d5bbf3732a61b7.png (469B)
+Exported: /private/tmp/claude-501/s/141010996904/scratchpad/dist

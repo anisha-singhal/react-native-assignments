@@ -1,0 +1,21 @@
+# Final-code regression rerun of a20flow.json (Expo web dev server, headless Chrome, local Supabase stack)
+# Run at: 2026-12-22T06:55Z
+NOTE Integrated flow: guest catalogue -> basket -> sign in -> profile -> catalogue -> logout
+OK   expect "Stationery"
+SHOT 01-guest-home.png
+SHOT 02-category-basket.png
+OK   edited basket == "Cart total: 2 items, ₹399.00"
+SHOT 03-cart.png
+OK   guest account -> form == "/signup"
+OK   expect "Asha Rao"
+SHOT 04-profile.png
+OK   basket kept through sign-in == "View cart, 2 items, total ₹399.00"
+OK   still shopping while signed in == "View cart, 3 items, total ₹424.00"
+OK   expect "Asha Rao"
+OK   after logout == "/signup"
+EVAL false
+OK   basket cleared by logout == "hidden"
+SHOT 05-after-logout-home.png
+OK   profile protected again == "/signup"
+OK   private text rendered while logged out == false
+# exit code: 0

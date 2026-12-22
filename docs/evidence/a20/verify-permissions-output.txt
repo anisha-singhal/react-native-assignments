@@ -1,0 +1,20 @@
+ tablename | rowsecurity 
+-----------+-------------
+ category  | t
+ products  | t
+(2 rows)
+
+ tablename |             policyname             |        roles         |  cmd   |         qual          
+-----------+------------------------------------+----------------------+--------+-----------------------
+ category  | Anyone can read categories         | {anon,authenticated} | SELECT | true
+ products  | Anyone can read available products | {anon,authenticated} | SELECT | (is_available = true)
+(2 rows)
+
+   role_name   |   table_name    | can_read | can_insert | can_update | can_delete 
+---------------+-----------------+----------+------------+------------+------------
+ anon          | public.category | t        | f          | f          | f
+ anon          | public.products | t        | f          | f          | f
+ authenticated | public.category | t        | f          | f          | f
+ authenticated | public.products | t        | f          | f          | f
+(4 rows)
+

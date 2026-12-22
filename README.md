@@ -52,6 +52,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-17` | Form connected to Supabase Auth | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-18` | Protected profile screen | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-19` | Session persistence + logout | Done on web (local Supabase); native restart test pending |
+| `assignment-20` | Integrated milestone, QA, docs | Done on web (local Supabase); hosted project, phone run and demo video pending |
 
 ---
 
@@ -742,3 +743,101 @@ Output: [auth-validation-test.txt](docs/evidence/a16/auth-validation-test.txt). 
 | Second account | Signed up "Meera Iyer" → profile shows only Meera; no Asha name or email ([screenshot](docs/evidence/a19/profile-second-account.png)) |
 | Logout failure | Auth blocked → "Sign out did not complete: Failed to fetch", stays on profile ([screenshot](docs/evidence/a19/logout-failure.png)); guest catalogue still loads |
 | Native restart / AsyncStorage / AppState | **Not tested here** (no simulator on this machine). Test on a phone: sign in, swipe the app away, reopen, open profile |
+
+---
+
+## A20: Integrated CampusStore milestone (end of Set 4)
+
+### Navigation and state
+
+```text
+Root Stack  (CartProvider wraps everything, mounted once in src/app/_layout.tsx)
+├── (tabs)
+│   ├── Home  /            live categories · search preview · 👤 account · FloatingCartBar
+│   └── Explore /explore
+├── category/[id]          live products (Promise.all) · ProductCard steppers · FloatingCartBar
+├── cart                   CartRow list · remove · clear (confirm) · footer totals
+├── signup                 sign-up / sign-in form → Supabase Auth
+└── profile                session guard → user details · Log out
+
+State
+- Catalogue: Supabase (read-only for clients), fetched per screen, never cached
+- Cart:      CartProvider useState<CartItem[]>; totals derived; in memory only
+- Session:   owned by supabase-js (AsyncStorage on phones, localStorage on web)
+```
+
+### Auth flow
+
+```text
+👤 Home ──> /profile ── getSession() ── none ──> replace('/signup')
+                │                                   │ signUp / signInWithPassword
+                │ session                            │  ├─ error ──────────> show message, stay
+                v                                   │  ├─ user, no session ─> "confirm your email", stay
+          getUser() (server)                         │  └─ session ────────> replace('/profile')
+          ├─ ok ──────────> show name/email/initials/date · Log out
+          ├─ network error ─> Retry (no details shown)
+          └─ rejected ─────> signOut(local) to drop the dead session · Sign In
+Log out ── signOut({ scope: 'local' }) ── ok ──> clearCart() · replace('/signup')
+                                        └ error > show error, no success claimed
+```
+
+### Bugs found by the final regression and fixed (both reproduced first)
+
+**1. Profile Retry button did nothing (introduced in A19).**
+
+- **Problem:** in A19 the session check moved into `useFocusEffect(useCallback(() => { … }, [attempt, router]))`. `attempt` was listed as a dependency but never used inside the callback. The **React Compiler** (on in `app.json`) memoizes by what a function actually uses, so it dropped `attempt` and the callback never changed. Pressing Retry after an offline error sent no request. Evidence: [retry-bug-before.txt](docs/evidence/a20/retry-bug-before.txt) (`FAIL {"expect":"Asha Rao"}` after Retry); a debug run counted 0 auth requests after the press.
+- **Change:** `useFocusEffect` now only bumps `attempt` on focus, and the check is a normal `useEffect(…, [attempt, router])`. The compiler does not rewrite `useEffect` dependencies.
+- **Result:** the A18 suite passes again, including offline → Retry → profile ([a18](docs/evidence/a20/regression/a18.txt)).
+
+**2. Dead session stuck on the device.**
+
+
+- **Problem:** when the server rejected a stored session (here the user was deleted on the server), the profile showed "session expired". But the dead session stayed on the device, so every later tap on 👤 opened the same error page instead of the sign-in form. [issue-before.txt](docs/evidence/a20/issue-before.txt) shows the route stuck on `/profile` with 1 stale session entry left.
+- **Change:** in that branch the profile now calls `supabase.auth.signOut({ scope: 'local' })` before showing the message. [issue-after.txt](docs/evidence/a20/issue-after.txt) shows 👤 now goes to `/signup` with 0 stale entries.
+
+### Test matrix (final code)
+
+All observed on Expo web in headless Chrome against a **local Supabase stack in Docker** (not my hosted project). Every log is in [`docs/evidence/a20/regression/`](docs/evidence/a20/regression/).
+
+| Suite (rerun on final code) | What it covers | Result |
+|------|----------------|--------|
+| [a2final](docs/evidence/a20/regression/a2final.txt) | Search preview, clear, trim, category grid | 12 OK / 0 FAIL |
+| [a9final](docs/evidence/a20/regression/a9final.txt) | Live categories, DB edit, request error, empty catalogue, navigation | 12 / 0 |
+| [a10](docs/evidence/a20/regression/a10.txt) | Every category vs DB, insert/price edit, loading, error, empty, not-found, odd grid | 43 / 0 |
+| [a12](docs/evidence/a20/regression/a12.txt) | ADD ↔ stepper, rapid taps | 9 / 0 |
+| [a13](docs/evidence/a20/regression/a13.txt) | Floating bar totals, View Cart, Back | 8 / 0 |
+| [a14](docs/evidence/a20/regression/a14.txt) | Cart rows, line totals, remove, clear (cancel/confirm), sync | 19 / 0 |
+| [a15](docs/evidence/a20/regression/a15.txt) | 3-product flow, 4 surfaces agree, empty/network/invalid states, cold reset | 22 / 0 |
+| [a16final](docs/evidence/a20/regression/a16final.txt) | Form validation, mode switch, masking | 14 / 0 |
+| [a17](docs/evidence/a20/regression/a17.txt) | Signup → session → profile, wrong password, offline, duplicate submits, no tokens in console | 10 / 0 |
+| [a18](docs/evidence/a20/regression/a18.txt) | Guest redirect (no flash), own data, offline → **Retry**, missing metadata, invalid session | 21 / 0 |
+| [a19](docs/evidence/a20/regression/a19.txt) | Restart keeps session, logout clears basket, Back/deep link, second account, logout failure | 22 / 0 |
+| [a20bug](docs/evidence/a20/regression/a20bug.txt), [a20flow](docs/evidence/a20/regression/a20flow.txt) | Stale-session fix, integrated flow | 3 / 0, 11 / 0 |
+| [missing-config](docs/evidence/a20/regression/missing-config.txt) | No env file: Home, category, sign-in, profile all show the config message | 4 / 0 |
+
+(The A2, A9 and A16 suites were adjusted for the final code. A2's category alert was replaced by navigation in A3. The new "Open account" button matched A9's card selector. A16's local-only success message was replaced by real auth in A17.)
+
+| Area | Case | Result | Evidence |
+|------|------|--------|----------|
+| Integrated flow | Guest catalogue → basket (add, edit in cart) → sign in → profile → back to catalogue (basket kept) → keep shopping → log out (basket cleared) → profile protected | Pass | [test-log.txt](docs/evidence/a20/test-log.txt), screenshots `01`–`05` |
+| Permissions | anon **and** authenticated: GET category/products 200; PATCH/POST/DELETE denied (401/403); product unchanged; grants read-only, RLS on | Pass | [api-roles-output.txt](docs/evidence/a20/api-roles-output.txt), [verify-permissions-output.txt](docs/evidence/a20/verify-permissions-output.txt) |
+| Missing config | No env file → readable error on Home, nothing crashes | Pass (A9) | [missing-config-log.txt](docs/evidence/a09/missing-config-log.txt) |
+| No-session signup | Email confirmation on → "confirm your email", no profile | Pass (A17) | [test-log-no-session.txt](docs/evidence/a17/test-log-no-session.txt) |
+| Type check / build | `npx tsc --noEmit`, `npx expo export --platform web`, `npm run test:cart`, `npm run test:auth` | Pass | [checks.txt](docs/evidence/a20/checks.txt) |
+| Phone / emulator | Run on a real device or emulator | **Not done**: no simulator or emulator on the machine used | — |
+
+### Known limitations
+
+- Every automated check above ran on **Expo web** against a **local** Supabase stack. Native-only behaviour still needs a phone run: AsyncStorage persistence, the AppState token refresh, keyboard avoidance, and native `Alert` dialogs (web uses `window.alert/confirm`).
+- The cart lives in memory and resets on restart. There is no checkout, no orders and no payments (out of scope).
+- Product images are temporary placehold.co URLs. Offline they show a grey box.
+- Errors on Home and category screens have no Retry button. Leaving and reopening the screen retries.
+- The classroom session storage (unencrypted AsyncStorage) is not a production security setup. Security comes from grants + RLS, not from the client route guard.
+
+### What I still need to do before submitting (needs my own accounts)
+
+1. Create my Supabase **development** project and run `database/schema.sql`, `seed.sql`, `permissions.sql` (see *Supabase setup* at the top). For the class flow, turn off email confirmation in that dev project only.
+2. `cp .env.example .env`, fill in the URL + publishable key, then `npx expo start -c` and open the app in Expo Go on my phone.
+3. Repeat the hosted-project steps listed under A6, A7 and A8 (Table Editor insert, SQL outputs, Postman requests with the key hidden).
+4. On the phone: sign in, swipe the app away, reopen (session survives); check the keyboard never hides the submit button; check the Clear cart and logout dialogs.
+5. Record the demos: 30–60 s per milestone where asked, and a 60–90 s final demo of the integrated flow. Add the screenshots to `docs/evidence/` with keys, tokens and emails hidden.

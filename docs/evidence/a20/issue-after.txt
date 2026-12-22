@@ -1,0 +1,9 @@
+# Same reproduction AFTER the change
+NOTE Reproduce: server-side invalid session stays stuck on this device
+OK   expect "Temp User"
+SQL  DELETE FROM auth.users WHERE email = 'temp.a20@example.test'
+EVAL ["Your session has expired or is no longer valid. Please sign in again."]
+NOTE Open profile again from Home: expected the guest flow (redirect to sign-in form)
+OK   Home account button after the invalid session == "/signup"
+OK   stale session entries left on the device == 0
+# exit code: 0

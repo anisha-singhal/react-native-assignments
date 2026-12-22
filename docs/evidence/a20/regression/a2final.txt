@@ -1,0 +1,18 @@
+# Final-code regression rerun of a2final.json (Expo web dev server, headless Chrome, local Supabase stack)
+# Run at: 2026-12-22T06:51Z
+OK   expect "Stationery"
+OK   expect "Snacks"
+OK   expect "Study Gear"
+OK   expect "Bottles"
+OK   expect "Room Essentials"
+OK   expect "Lab Supplies"
+SHOT home-grid.png
+OK   absent "Searching for:"
+OK   expect "Searching for: gel pen"
+OK   expect "[aria-label='Clear search']"
+SHOT search-preview.png
+OK   absent "Searching for:"
+EVAL true
+OK   absent "Searching for:"
+OK   expect "Shop by Category"
+# exit code: 0

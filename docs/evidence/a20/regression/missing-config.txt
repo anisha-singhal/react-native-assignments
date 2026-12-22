@@ -1,0 +1,8 @@
+# Final-code missing-configuration check (no env file)
+NOTE Server started with NO env file (missing configuration)
+OK   expect "Supabase is not configured"
+OK   expect "Supabase is not configured"
+OK   expect "Supabase is not configured"
+OK   expect "Supabase is not configured"
+SHOT missing-config-profile.png
+# exit code: 0

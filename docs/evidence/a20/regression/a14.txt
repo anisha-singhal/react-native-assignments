@@ -1,0 +1,27 @@
+# Final-code regression rerun of a14.json (Expo web dev server, headless Chrome, local Supabase stack)
+# Run at: 2026-12-22T06:52Z
+OK   route == "/cart"
+OK   cart rows (keyed by product id) == ["2 Oat Cookies in cart","3 Masala Peanuts in cart"]
+OK   line totals == ["Line total Oat Cookies ₹160.00","Line total Masala Peanuts ₹75.00"]
+OK   footer == "Cart total: 5 items, ₹235.00"
+SHOT cart-235.png
+OK   footer after + on cart screen == "Cart total: 6 items, ₹260.00"
+OK   footer after - on cart screen == "Cart total: 5 items, ₹235.00"
+OK   rows after removing the Rs.80 row == ["3 Masala Peanuts in cart"]
+OK   footer == "Cart total: 3 items, ₹75.00"
+DIALOG: "Clear cart?\n\nThis removes every item from your cart."
+OK   after CANCELLING Clear cart == "Cart total: 3 items, ₹75.00"
+DIALOG: "Clear cart?\n\nThis removes every item from your cart."
+OK   expect "Your cart is empty"
+OK   footer after confirming == "none"
+OK   absent "Checkout"
+SHOT cart-empty.png
+OK   Start Shopping returns to catalogue == "/category/2"
+OK   floating bar == "hidden"
+OK   Oat Cookies == "ADD"
+OK   Masala Peanuts == "ADD"
+NOTE Sync check: change on cart screen, Back, card + bar agree
+OK   card after Back == 2
+OK   bar after Back == "View cart, 2 items, total ₹90.00"
+OK   bar on Home == "View cart, 2 items, total ₹90.00"
+# exit code: 0

@@ -1,6 +1,6 @@
 import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,56 +19,62 @@ export default function ProfileScreen() {
   const [logoutError, setLogoutError] = useState('');
   const { clearCart } = useCart();
 
-  // useFocusEffect re-checks every time this screen comes into focus (Back, tab switch, deep link),
-  // not only on first mount, so a signed-out session can never show old details.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      // Start every check from a blank screen so an old user's details never show after a failure.
-      setUser(null);
-      setProblem(null);
-      setLoading(true);
+  // Every time this screen comes into focus (Back, tab switch, deep link) bump `attempt`,
+  // so the check below runs again and a signed-out session can never show old details.
+  // (A20 fix: the check used to sit inside this callback with `attempt` as an unused dependency;
+  // the React Compiler dropped that dependency, so the Retry button did nothing.)
+  useFocusEffect(useCallback(() => setAttempt((n) => n + 1), []));
 
-      async function check() {
-        if (!supabase) {
-          setProblem({ message: 'Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.', action: 'retry' });
-          setLoading(false);
-          return;
-        }
-        // 1. Is there a session stored on this device?
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        if (!active) return;
-        if (sessionError) {
-          setProblem({ message: `Could not read your session: ${sessionError.message}`, action: 'signin' });
-          setLoading(false);
-          return;
-        }
-        if (!sessionData.session) {
-          router.replace('/signup'); // guest: go to the form, nothing private is rendered
-          return;
-        }
-        // 2. Ask the Auth server to confirm who this session belongs to.
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-        if (!active) return;
-        if (userError || !userData.user) {
-          setProblem(
-            userError && isAuthRetryableFetchError(userError)
-              ? { message: 'Could not reach the server. Check your connection and try again.', action: 'retry' }
-              : { message: 'Your session has expired or is no longer valid. Please sign in again.', action: 'signin' },
-          );
-          setLoading(false);
-          return;
-        }
-        setUser(userData.user);
+  useEffect(() => {
+    let active = true;
+    // Start every check from a blank screen so an old user's details never show after a failure.
+    setUser(null);
+    setProblem(null);
+    setLoading(true);
+
+    async function check() {
+      if (!supabase) {
+        setProblem({ message: 'Supabase is not configured. Copy .env.example to .env and fill in your project URL and publishable key.', action: 'retry' });
         setLoading(false);
+        return;
       }
+      // 1. Is there a session stored on this device?
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (!active) return;
+      if (sessionError) {
+        setProblem({ message: `Could not read your session: ${sessionError.message}`, action: 'signin' });
+        setLoading(false);
+        return;
+      }
+      if (!sessionData.session) {
+        router.replace('/signup'); // guest: go to the form, nothing private is rendered
+        return;
+      }
+      // 2. Ask the Auth server to confirm who this session belongs to.
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (userError || !userData.user) {
+        if (userError && isAuthRetryableFetchError(userError)) {
+          setProblem({ message: 'Could not reach the server. Check your connection and try again.', action: 'retry' });
+        } else {
+          // The server rejected this session, so drop it from the device (A20 fix). Otherwise the
+          // dead session would keep this screen stuck on "expired" instead of the normal guest flow.
+          await supabase.auth.signOut({ scope: 'local' });
+          if (!active) return;
+          setProblem({ message: 'Your session has expired or is no longer valid. Please sign in again.', action: 'signin' });
+        }
+        setLoading(false);
+        return;
+      }
+      setUser(userData.user);
+      setLoading(false);
+    }
 
-      check();
-      return () => {
-        active = false;
-      };
-  }, [attempt, router]),
-  );
+    check();
+    return () => {
+      active = false;
+    };
+  }, [attempt, router]);
 
   const handleLogout = async () => {
     if (!supabase || signingOut) return;

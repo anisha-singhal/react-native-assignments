@@ -1,0 +1,24 @@
+# A20 catalogue permissions for both client roles (local Supabase stack, 2026-12-22)
+# anon = publishable key only; authenticated = publishable key + a signed-in test user's access token (token never printed)
+> [anon] GET /rest/v1/category?select=id 
+  -> HTTP 200, 6 rows
+> [anon] GET /rest/v1/products?select=id 
+  -> HTTP 200, 15 rows
+> [anon] PATCH /rest/v1/products?id=eq.1 body: {"price":1}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO anon;","message":"permission denied for table products"}  -> HTTP 401
+> [anon] POST /rest/v1/products body: {"name":"x","category_id":1,"quantity":"1","price":1,"image":"https://x.test/a.png"}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.products TO anon;","message":"permission denied for table products"}  -> HTTP 401
+> [anon] DELETE /rest/v1/category?id=eq.6
+  -> HTTP 401 (follow-up GET: category 6 still exists, 1 row)
+> [authenticated] GET /rest/v1/category?select=id 
+  -> HTTP 200, 6 rows
+> [authenticated] GET /rest/v1/products?select=id 
+  -> HTTP 200, 15 rows
+> [authenticated] PATCH /rest/v1/products?id=eq.1 body: {"price":1}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO authenticated;","message":"permission denied for table products"}  -> HTTP 403
+> [authenticated] POST /rest/v1/products body: {"name":"x","category_id":1,"quantity":"1","price":1,"image":"https://x.test/a.png"}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.products TO authenticated;","message":"permission denied for table products"}  -> HTTP 403
+> [authenticated] DELETE /rest/v1/category?id=eq.6
+  -> HTTP 403 (follow-up GET: category 6 still exists, 1 row)
+# product 1 after all attempts:
+1|Spiral Notebook|50.00

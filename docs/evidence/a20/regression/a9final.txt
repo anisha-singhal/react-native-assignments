@@ -1,0 +1,31 @@
+# Final-code regression rerun of a9final.json (Expo web dev server, headless Chrome, local Supabase stack)
+# Run at: 2026-12-22T06:51Z
+NOTE Live categories from Supabase (local stack)
+OK   expect "Stationery"
+OK   category cards == ["Stationery","Snacks","Study Gear","Bottles","Room Essentials","Lab Supplies"]
+SHOT home-live.png
+NOTE Edit a category in the database, remount Home
+SQL  UPDATE public.category SET name = 'Water Bottles' WHERE name = 'Bottles'
+OK   category cards after DB edit == ["Stationery","Snacks","Study Gear","Water Bottles","Room Essentials","Lab Supplies"]
+SHOT home-after-db-edit.png
+SQL  UPDATE public.category SET name = 'Bottles' WHERE name = 'Water Bottles'
+NOTE Failed request
+NOTE blocking Supabase REST requests
+OK   expect "Could not load categories"
+OK   no cards on error (no local fallback) == []
+SHOT home-request-error.png
+NOTE unblocked Supabase REST requests
+NOTE Controlled empty response: category SELECT policy temporarily returns no rows
+SQL  ALTER POLICY \"Anyone can read categories\" ON public.category USING (false)
+OK   expect "No categories yet"
+SHOT home-empty.png
+SQL  ALTER POLICY \"Anyone can read categories\" ON public.category USING (true)
+OK   category cards after restoring policy == ["Stationery","Snacks","Study Gear","Bottles","Room Essentials","Lab Supplies"]
+NOTE Regression: search preview, clear, navigation
+OK   expect "Searching for: flask"
+OK   absent "Searching for:"
+EVAL "/category/4"
+OK   expect "Steel Water Bottle"
+OK   expect "Shop by Category"
+OK   cards after tab switch == ["Stationery","Snacks","Study Gear","Bottles","Room Essentials","Lab Supplies"]
+# exit code: 0
