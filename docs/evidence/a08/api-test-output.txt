@@ -1,0 +1,82 @@
+# A8 Data API checks: same requests as postman/CampusStore.postman_collection.json, sent with curl
+# Target: local Supabase stack (Docker) at 2026-12-22, publishable key only. Key redacted.
+
+> GET {{SUPABASE_URL}}/rest/v1/category?select=id,name&order=id.asc   (header apikey: <publishable key, redacted>)
+[{"id":1,"name":"Stationery"}, 
+ {"id":2,"name":"Snacks"}, 
+ {"id":3,"name":"Study Gear"}, 
+ {"id":4,"name":"Bottles"}, 
+ {"id":5,"name":"Room Essentials"}, 
+ {"id":6,"name":"Lab Supplies"}]
+< HTTP 200
+
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,price&order=id.asc   (header apikey: <publishable key, redacted>)
+[{"id":1,"name":"Spiral Notebook","category_id":1,"price":50.00}, 
+ {"id":2,"name":"Blue Gel Pen","category_id":1,"price":30.00}, 
+ {"id":3,"name":"Highlighter Set","category_id":1,"price":90.00}, 
+ {"id":4,"name":"Masala Peanuts","category_id":2,"price":25.00}, 
+ {"id":5,"name":"Oat Cookies","category_id":2,"price":80.00}, 
+ {"id":6,"name":"Instant Noodles Cup","category_id":2,"price":45.00}, 
+ {"id":7,"name":"Protein Energy Bar","category_id":2,"price":40.00}, 
+ {"id":8,"name":"Spiral Notebook","category_id":3,"price":95.00}, 
+ {"id":9,"name":"Scientific Calculator","category_id":3,"price":650.00}, 
+ {"id":10,"name":"Sticky Notes Cube","category_id":3,"price":120.00}, 
+ {"id":11,"name":"Steel Water Bottle","category_id":4,"price":349.00}, 
+ {"id":12,"name":"Insulated Flask","category_id":4,"price":599.00}, 
+ {"id":13,"name":"Laundry Bag","category_id":5,"price":199.00}, 
+ {"id":14,"name":"Extension Board","category_id":5,"price":399.00}, 
+ {"id":15,"name":"Clothes Hangers","category_id":5,"price":120.00}]
+< HTTP 200
+
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&category_id=eq.2&order=id.asc   (header apikey: <publishable key, redacted>)
+[{"id":4,"name":"Masala Peanuts","price":25.00}, 
+ {"id":5,"name":"Oat Cookies","price":80.00}, 
+ {"id":6,"name":"Instant Noodles Cup","price":45.00}, 
+ {"id":7,"name":"Protein Energy Bar","price":40.00}]
+< HTTP 200
+
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc   (header apikey: <publishable key, redacted>)
+[{"id":4,"name":"Masala Peanuts","price":25.00}, 
+ {"id":2,"name":"Blue Gel Pen","price":30.00}, 
+ {"id":7,"name":"Protein Energy Bar","price":40.00}, 
+ {"id":6,"name":"Instant Noodles Cup","price":45.00}, 
+ {"id":1,"name":"Spiral Notebook","price":50.00}, 
+ {"id":5,"name":"Oat Cookies","price":80.00}, 
+ {"id":3,"name":"Highlighter Set","price":90.00}, 
+ {"id":8,"name":"Spiral Notebook","price":95.00}]
+< HTTP 200
+
+## Guest write test (no-op PATCH: same price)
+> PATCH {{SUPABASE_URL}}/rest/v1/products?id=eq.1   (header apikey: <publishable key, redacted>)  body: {"price":50}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO anon;","message":"permission denied for table products"}
+< HTTP 401
+
+> POST {{SUPABASE_URL}}/rest/v1/products   (header apikey: <publishable key, redacted>)  body: {"name":"Hack","category_id":1,"quantity":"1","price":0,"image":"https://x.test/a.png"}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.products TO anon;","message":"permission denied for table products"}
+< HTTP 401
+
+> DELETE {{SUPABASE_URL}}/rest/v1/category?id=eq.6   (header apikey: <publishable key, redacted>)
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT DELETE ON public.category TO anon;","message":"permission denied for table category"}
+< HTTP 401
+
+## Product 1 after the write attempts (unchanged)
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&id=eq.1   (header apikey: <publishable key, redacted>)
+[{"id":1,"name":"Spiral Notebook","price":50.00}]
+< HTTP 200
+
+## is_available: disable Oat Cookies (id 5) in SQL, check public read, then restore
+-- SQL (as postgres): UPDATE public.products SET is_available = false WHERE id = 5;
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name&category_id=eq.2&order=id.asc   (header apikey: <publishable key, redacted>)
+[{"id":4,"name":"Masala Peanuts"}, 
+ {"id":6,"name":"Instant Noodles Cup"}, 
+ {"id":7,"name":"Protein Energy Bar"}]
+< HTTP 200
+
+-- SQL (as postgres): UPDATE public.products SET is_available = true WHERE id = 5;
+> GET {{SUPABASE_URL}}/rest/v1/products?select=id,name&category_id=eq.2&order=id.asc   (header apikey: <publishable key, redacted>)
+[{"id":4,"name":"Masala Peanuts"}, 
+ {"id":5,"name":"Oat Cookies"}, 
+ {"id":6,"name":"Instant Noodles Cup"}, 
+ {"id":7,"name":"Protein Energy Bar"}]
+< HTTP 200
+

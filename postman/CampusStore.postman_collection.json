@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "CampusStore Data API (A8)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Read-only catalogue checks. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in a Postman environment. Use the publishable key only, never a secret/service-role key."
+  },
+  "variable": [
+    {
+      "key": "SUPABASE_URL",
+      "value": ""
+    },
+    {
+      "key": "SUPABASE_PUBLISHABLE_KEY",
+      "value": ""
+    },
+    {
+      "key": "CATEGORY_ID",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "GET all categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/category?select=id,name,image&order=id.asc"
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "GET all products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,quantity,price,image&order=id.asc"
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "GET products of one category",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&category_id=eq.{{CATEGORY_ID}}&order=id.asc"
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "\"Replace CATEGORY_ID with a real id from GET all categories.\""
+        }
+      }
+    },
+    {
+      "name": "GET products under 100, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc"
+        },
+        "description": ""
+      }
+    },
+    {
+      "name": "PATCH price as guest (must be denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?id=eq.1"
+        },
+        "description": "No-op write: sets the same price. Expected 401/403 permission denied; then re-run GET to confirm nothing changed.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 50}"
+        }
+      }
+    }
+  ]
+}

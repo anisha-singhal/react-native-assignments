@@ -27,6 +27,7 @@ npx tsc --noEmit        # type check
 | `assignment-5` | FlatList catalogue + empty / not-found states | Done |
 | `assignment-6` | Supabase relational schema | Code done; hosted-project run pending |
 | `assignment-7` | Seed campus catalogue + SQL exercises | Code done; hosted-project run pending |
+| `assignment-8` | Read-only Data API + Postman checks | Code done; hosted-project run pending |
 
 ---
 
@@ -287,3 +288,40 @@ category (1) ────< products (many)
 1. Table Editor → `category` → Insert row: name `Stationery`, image `https://placehold.co/300x300/1E3A8A/FFFFFF/png?text=Stationery` (leave `id` and `created_at` empty). Screenshot it. This is the "manual insertion".
 2. SQL Editor → run `database/seed.sql`. The output should show 6 categories with ids 1–6 and 15 products. If your ids differ, write them down; A9 depends on them.
 3. SQL Editor → run `database/queries.sql` one block at a time. Screenshot the results (no keys on screen) into `docs/evidence/a07/`.
+
+---
+
+## A8: Secure, read-only Data API
+
+**Keys.** The app may only contain the **project URL** and the **publishable key** (`sb_publishable_…`, or the legacy anon key). These are public by design. They identify the project but do not grant special access: every request with them runs as the `anon` role and is still limited by grants and RLS. The **database password** and the **secret / service-role key** bypass those limits. Anything inside a mobile app can be extracted, so these two must never go in the app, this repo, Postman exports or screenshots.
+
+**Three separate layers** (see [`database/permissions.sql`](database/permissions.sql)):
+
+1. **Table exposure** (Data API settings): can the REST API reach `public.category` / `public.products` at all?
+2. **Operation privileges** (`GRANT`/`REVOKE`): may this role try a SELECT, INSERT, UPDATE or DELETE? Here `anon` and `authenticated` get `SELECT` only. Everything else is revoked; Supabase grants it all by default.
+3. **Row policies** (RLS): of the rows an allowed SELECT touches, which are visible? Categories: all of them. Products: only rows with `is_available = true`. There are no write policies.
+
+[`database/verify-permissions.sql`](database/verify-permissions.sql) inspects RLS, policies and `has_table_privilege` for both roles. [`postman/CampusStore.postman_collection.json`](postman/CampusStore.postman_collection.json) holds the API requests. Its `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` variables are empty; fill them in a Postman *environment*, never in the exported file.
+
+**Verification so far (local Supabase stack in Docker, not my hosted project).** I sent the collection's requests with `curl` and redacted the key: [api-test-output.txt](docs/evidence/a08/api-test-output.txt), [verify-permissions-output.txt](docs/evidence/a08/verify-permissions-output.txt).
+
+| Case | Observed on local stack |
+|------|-------------------------|
+| GET all categories / products | 200, 6 and 15 rows |
+| GET `category_id=eq.2` | 200, only the 4 Snacks |
+| GET `price=lt.100&order=price.asc` | 200, 8 rows, ₹25 → ₹95 |
+| No-op PATCH of a price as guest | **401** `permission denied for table products` |
+| Guest POST / DELETE | **401** permission denied |
+| Product 1 afterwards | Unchanged (₹50) |
+| `is_available = false` on Oat Cookies | Disappears from public GET; back after restoring |
+| Privileges | `anon` and `authenticated`: read = t, insert/update/delete = f on both tables |
+| Policies | One SELECT policy per table; re-running `permissions.sql` does not duplicate them |
+
+**Still to do on my own Supabase project:**
+
+1. Project Settings → Data API: make sure the `public` schema is exposed and `category`/`products` are reachable.
+2. SQL Editor → run `database/permissions.sql`, then `database/verify-permissions.sql`. Screenshot the results.
+3. Postman → Import `postman/CampusStore.postman_collection.json` → create an environment with `SUPABASE_URL` (`https://<ref>.supabase.co`) and `SUPABASE_PUBLISHABLE_KEY` → run the GETs. Set `CATEGORY_ID` to a real id.
+4. Run the PATCH request and expect 401/403. Then GET again to show the price is unchanged.
+5. Table Editor → set one product's `is_available` to false → GET shows it gone → set it back to true.
+6. Save redacted screenshots (cover the `apikey` value) in `docs/evidence/a08/`.

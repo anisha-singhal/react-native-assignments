@@ -1,0 +1,36 @@
+-- Run on: local Supabase stack (Docker), 2026-12-22. permissions.sql was run twice to show no duplicate policies.
+SELECT tablename, rowsecurity
+FROM pg_tables
+WHERE schemaname = 'public' AND tablename IN ('category', 'products');
+ tablename | rowsecurity 
+-----------+-------------
+ category  | t
+ products  | t
+(2 rows)
+
+SELECT tablename, policyname, roles, cmd, qual
+FROM pg_policies
+WHERE schemaname = 'public' AND tablename IN ('category', 'products')
+ORDER BY tablename, policyname;
+ tablename |             policyname             |        roles         |  cmd   |         qual          
+-----------+------------------------------------+----------------------+--------+-----------------------
+ category  | Anyone can read categories         | {anon,authenticated} | SELECT | true
+ products  | Anyone can read available products | {anon,authenticated} | SELECT | (is_available = true)
+(2 rows)
+
+SELECT role_name, table_name,
+  has_table_privilege(role_name, table_name, 'SELECT') AS can_read,
+  has_table_privilege(role_name, table_name, 'INSERT') AS can_insert,
+  has_table_privilege(role_name, table_name, 'UPDATE') AS can_update,
+  has_table_privilege(role_name, table_name, 'DELETE') AS can_delete
+FROM (VALUES ('anon'), ('authenticated')) AS r(role_name)
+CROSS JOIN (VALUES ('public.category'), ('public.products')) AS t(table_name)
+ORDER BY role_name, table_name;
+   role_name   |   table_name    | can_read | can_insert | can_update | can_delete 
+---------------+-----------------+----------+------------+------------+------------
+ anon          | public.category | t        | f          | f          | f
+ anon          | public.products | t        | f          | f          | f
+ authenticated | public.category | t        | f          | f          | f
+ authenticated | public.products | t        | f          | f          | f
+(4 rows)
+
