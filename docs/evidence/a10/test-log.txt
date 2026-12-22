@@ -1,0 +1,69 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a10.json
+# Run at: 2026-12-22T06:11Z
+NOTE Every category vs the database (expected lists come from a psql query)
+OK   route == "/category/1"
+OK   expect "3 product"
+OK   products on Stationery == ["Spiral Notebook","Blue Gel Pen","Highlighter Set"]
+OK   odd count: left-column cards all same width == true
+SHOT category-live-odd.png
+OK   expect "Shop by Category"
+OK   route == "/category/2"
+OK   expect "4 product"
+OK   products on Snacks == ["Masala Peanuts","Oat Cookies","Instant Noodles Cup","Protein Energy Bar"]
+OK   expect "Shop by Category"
+OK   route == "/category/3"
+OK   expect "3 product"
+OK   products on Study Gear == ["Spiral Notebook","Scientific Calculator","Sticky Notes Cube"]
+OK   odd count: left-column cards all same width == true
+OK   expect "Shop by Category"
+OK   route == "/category/4"
+OK   expect "2 product"
+OK   products on Bottles == ["Steel Water Bottle","Insulated Flask"]
+OK   expect "Shop by Category"
+OK   route == "/category/5"
+OK   expect "3 product"
+OK   products on Room Essentials == ["Laundry Bag","Extension Board","Clothes Hangers"]
+OK   odd count: left-column cards all same width == true
+OK   expect "Shop by Category"
+OK   route == "/category/6"
+OK   expect "0 product"
+OK   products on Lab Supplies == []
+OK   expect "Nothing here yet"
+SHOT category-live-empty.png
+OK   expect "Shop by Category"
+NOTE Insert a product in the DB, reopen category
+SQL  INSERT INTO public.products (name, category_id, quantity, price, image) SELECT 'Mini Stapler', id, '1 unit', 75, 'https://placehold.co/300x300/1E3A8A/FFFFFF/png?text=Mini+Stapler' FROM public.category WHERE name = 'Stationery'
+OK   expect "4 products"
+OK   products after insert == ["Spiral Notebook","Blue Gel Pen","Highlighter Set","Mini Stapler"]
+SHOT category-after-insert.png
+SQL  DELETE FROM public.products WHERE name = 'Mini Stapler'
+NOTE Update a price in the DB, reopen category
+SQL  UPDATE public.products SET price = 55 WHERE id = 1
+OK   expect "₹55"
+SQL  UPDATE public.products SET price = 50 WHERE id = 1
+NOTE Loading state (responses delayed 3 s)
+NOTE delaying Supabase REST responses by 3000 ms
+OK   expect "Loading products..."
+SHOT category-loading.png
+OK   expect "4 products"
+NOTE delaying Supabase REST responses by 0 ms
+NOTE Request failure
+NOTE blocking Supabase REST requests
+OK   expect "Something went wrong"
+OK   absent "Category not found"
+OK   absent "Nothing here yet"
+SHOT category-request-error.png
+NOTE unblocked Supabase REST requests
+NOTE Unknown ids
+OK   expect "Category not found"
+OK   absent "Something went wrong"
+OK   expect "Category not found"
+SHOT category-not-found.png
+NOTE Switch categories in one session, ADD, Back, tabs, search
+DIALOG: "Coming soon\n\nCart for Instant Noodles Cup is coming soon!"
+OK   absent "Instant Noodles Cup"
+OK   expect "Scientific Calculator"
+OK   expect "Searching for: noodles"
+OK   expect "Shop by Category"
+# exit code: 0

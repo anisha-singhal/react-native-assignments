@@ -16,6 +16,19 @@ npx expo start          # press a (Android), i (iOS) or w (web), or scan the QR 
 npx tsc --noEmit        # type check
 ```
 
+## Supabase setup (needed from A9 onwards)
+
+1. Create your own Supabase project (a development project, not production).
+2. SQL Editor, in this order, each file once:
+   1. [`database/schema.sql`](database/schema.sql): tables, constraints, RLS on
+   2. [`database/seed.sql`](database/seed.sql): 6 categories, 15 products (safe to re-run)
+   3. [`database/permissions.sql`](database/permissions.sql): read-only grants + SELECT policies
+   4. Optional checks: [`database/constraint-tests.sql`](database/constraint-tests.sql) (rolled back), [`database/verify-permissions.sql`](database/verify-permissions.sql), [`database/queries.sql`](database/queries.sql)
+3. `cp .env.example .env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`. Use the **publishable** key from Project Settings → API Keys. Never use the secret/service-role key or the DB password.
+4. `npx expo start -c`. The `-c` clears the cache so the new env values are picked up.
+
+Without `.env` the app still opens and shows "Supabase is not configured…".
+
 ## Milestones
 
 | Tag | Milestone | Status |
@@ -29,6 +42,7 @@ npx tsc --noEmit        # type check
 | `assignment-7` | Seed campus catalogue + SQL exercises | Code done; hosted-project run pending |
 | `assignment-8` | Read-only Data API + Postman checks | Code done; hosted-project run pending |
 | `assignment-9` | Expo SDK + live Home categories | Done (tested on local Supabase); hosted-project run pending |
+| `assignment-10` | Live category products + robust grid | Done (tested on local Supabase); hosted-project run pending |
 
 ---
 
@@ -357,3 +371,54 @@ category (1) ────< products (many)
 | Secrets | `git status` / grep | No `.env`; no keys in the repo |
 
 **Still to do with my own project:** `cp .env.example .env`, then fill in the project URL and **publishable** key (Project Settings → API Keys). Run `npx expo start -c`, open Home on a phone, and record the 30–60 s demo. Edit a category name in Table Editor and reopen Home.
+
+---
+
+## A10: Live product catalogue (end of Set 2)
+
+**What I built**
+
+- `Product` moved to `src/types/product.ts` with `category_id` (renamed from `categoryId` to match the database column). `src/data/` is deleted, so nothing in the app reads local catalogue arrays any more.
+- `src/app/category/[id].tsx` loads its own data with `useEffect(..., [id])`. It runs again whenever the route id changes:
+  - `Promise.all` runs two independent queries in parallel:
+    - `category … .eq('id', id).maybeSingle()`: one row or `null`, never an array
+    - `products … .eq('category_id', id)`: filtered **on the server**, not with a local `filter`
+  - Before each load it resets `category`, `products` and `error`, so the previous category never flashes. An `active` flag ignores responses that arrive after cleanup.
+  - IDs are converted with `String(...)` and price with `Number(...)` (numeric columns can arrive as strings).
+  - Non-numeric ids (e.g. `/category/abc`) go straight to "not found" without a request, because a `bigint` column can never match them.
+- Five distinct UI states: **loading** (spinner), **request error** ("Something went wrong" + message), **not found** (🧭 + Go to Home), **valid but empty** (📦 "Nothing here yet"), and the product grid.
+- The grid is the same two-column `FlatList` as A5. For an odd count, a `null` layout cell keeps the last card half width. It is never a database row, and the header count uses the real product count.
+- ADD is still only a product-specific alert: no cart, no writes.
+
+**Architecture**
+
+```text
+Supabase (Postgres + RLS, read-only for anon/authenticated)
+   ^  HTTPS Data API, publishable key (utils/supabase.ts)
+   |
+Home  (tabs)/index.tsx      -- select category --> grid of CategoryCard
+   |  router.push('/category/[id]', { id })
+   v
+Category  category/[id].tsx -- Promise.all(category maybeSingle, products eq category_id) --> FlatList of ProductCard
+```
+
+Schema: `category (1) ──< products (many)` via `products.category_id → category.id` (see A6).
+
+**Known limitations:** images are external placehold.co URLs. With no network or if that host is down, the image box stays as an empty grey square (`backgroundColor` on the `Image`), but name, price and ADD still render. A failed Supabase request shows the error state; nothing is cached offline.
+
+**Test results (Expo web + headless Chrome against a local Supabase stack in Docker):** [test-log.txt](docs/evidence/a10/test-log.txt)
+
+| Case | How | Observed |
+|------|-----|----------|
+| Each category shows only its DB products | Compared each screen to a `psql` query of the same DB | All 6 match exactly |
+| New product appears without a source edit | `INSERT` "Mini Stapler" into Stationery, reopen | 4 products incl. Mini Stapler ([screenshot](docs/evidence/a10/category-after-insert.png)); deleted afterwards |
+| Price edit appears | `UPDATE price = 55`, reopen | ₹55 shown; reverted |
+| Loading | REST responses delayed 3 s | "Loading products..." ([screenshot](docs/evidence/a10/category-loading.png)) |
+| Request failure ≠ empty ≠ not found | Block `/rest/v1/*` | "Something went wrong" ([screenshot](docs/evidence/a10/category-request-error.png)); no not-found / empty text |
+| Valid empty | Lab Supplies | "Nothing here yet" ([screenshot](docs/evidence/a10/category-live-empty.png)) |
+| Unknown numeric / non-numeric id | `/category/999`, `/category/abc` | "Category not found", no crash |
+| Odd count | Stationery, Study Gear, Room Essentials | Left-column cards all the same width; header says 3 ([screenshot](docs/evidence/a10/category-live-odd.png)) |
+| Switching + Back + ADD + tabs + search | Snacks → ADD → Back → Study Gear → Back → Explore → Home | Correct products each time (no stale Snacks), alert names the product, search preview kept |
+| Type check / build | `npx tsc --noEmit`, `npx expo export --platform web` | Both pass |
+
+**Still to do with my own project:** run the app against my hosted project on a phone (Expo Go). In Table Editor, insert a product and change a price, then reopen the category. Record the 30–60 s demo and add two screenshots to `docs/evidence/a10/`.
