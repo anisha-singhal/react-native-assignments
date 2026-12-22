@@ -1,0 +1,5 @@
+# Small phone 320x568
+SHOT signup-small-phone-top.png
+OK   submit button reachable by scrolling on 320x568 == true
+SHOT signup-small-phone-scrolled.png
+# exit code: 0

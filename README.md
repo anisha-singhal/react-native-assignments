@@ -48,6 +48,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-13` | Floating cart summary | Done |
 | `assignment-14` | Interactive cart screen | Done |
 | `assignment-15` | Hardened shopping flow | Done |
+| `assignment-16` | Signup / sign-in form | Done (keyboard behaviour still to check on a phone) |
 
 ---
 
@@ -593,3 +594,44 @@ A second small fix from the accessibility audit: the cart footer's screen-reader
 | 11 | `npx tsc --noEmit`, `npm run test:cart` | Pass ([tsc](docs/evidence/a15/tsc.txt), [unit](docs/evidence/a15/cart-logic-test.txt)) |
 
 Not done here: a run on a physical phone / emulator (none on this machine). The final demo video must be recorded on a phone with Expo Go.
+
+---
+
+## A16: Signup / sign-in form
+
+**What I built**
+
+- `src/app/signup.tsx` has one screen and two modes (`'signup' | 'signin'`).
+  - Signup: full name, email, password, confirm password. Sign-in: email, password.
+- All inputs are controlled (`value` + `onChangeText`).
+  - Passwords use `secureTextEntry`, which renders as `type="password"` on web.
+  - Email uses `keyboardType="email-address"` with `autoCapitalize="none"`; the name uses `autoCapitalize="words"`.
+- The form sits in a `KeyboardAvoidingView` (iOS padding) plus a `ScrollView` with `keyboardShouldPersistTaps="handled"`, so the submit button can be scrolled into view above the keyboard.
+- Validation lives in [`src/utils/auth-validation.ts`](src/utils/auth-validation.ts) (`validateAuthForm(mode, form)`):
+  - required fields depend on the mode
+  - email must match `x@y.z`
+  - signup passwords need at least 8 characters, and the confirmation must match
+  - name and email are trimmed; **passwords are never trimmed or changed**
+- Each error shows under its field with `accessibilityRole="alert"`, and the field border turns red.
+- Switching modes clears the password, confirmation, errors and message.
+- A valid form only shows a local message that says **"you are not signed in"**. Nothing is sent anywhere yet.
+- Home's header button (👤, "Open account") opens `/signup`. "Back to shopping" goes back.
+
+**Tests:** boundary cases in [`scripts/auth-validation.test.mjs`](scripts/auth-validation.test.mjs) (`npm run test:auth`):
+
+- blank fields in both modes, and a name made only of spaces
+- five malformed emails, and an email with spaces around it (trimmed, accepted)
+- 7 vs 8 characters
+- a confirmation with a trailing space, and a password with spaces (kept as typed)
+
+Output: [auth-validation-test.txt](docs/evidence/a16/auth-validation-test.txt). App runs: [test-log.txt](docs/evidence/a16/test-log.txt), [test-log-small-phone.txt](docs/evidence/a16/test-log-small-phone.txt).
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| Blank / malformed email blocked | 4 errors on blank signup ([screenshot](docs/evidence/a16/signup-blank-errors.png)); `asha@college` → "Enter a valid email" |
+| Short / mismatched signup passwords blocked | 7 chars → "Use at least 8 characters."; mismatch → "Passwords do not match." |
+| Sign-in has no confirmation | Sign-in shows Email + Password only; no length rule |
+| Mode switch clears password and errors; password masked | Password `""` after the switch, email kept, no errors; both password inputs are `type="password"` |
+| Valid submission | Local message "…you are not signed in" ([screenshot](docs/evidence/a16/signup-valid-local-message.png)) |
+| Small screen | On 320×568 the submit button scrolls fully into view |
+| Keyboard covering submit | **Not checked yet.** There is no on-screen keyboard on web; check on a phone |

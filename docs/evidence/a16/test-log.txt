@@ -1,0 +1,25 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a16.json
+# Run at: 2026-12-22T06:28Z
+OK   Home account entry == "/signup"
+OK   unlabelled buttons == []
+OK   signup fields and input types (password masked) == [["Full name","text"],["Email","email"],["Password","password"],["Confirm password","password"]]
+NOTE Blank submit
+OK   errors == ["Enter your full name.","Enter your email.","Enter your password.","Confirm your password."]
+SHOT signup-blank-errors.png
+NOTE Malformed email, short password, mismatch
+OK   errors == ["Enter a valid email, like name@college.edu.","Use at least 8 characters.","Passwords do not match."]
+OK   errors (8+ chars ok, mismatch) == ["Passwords do not match."]
+OK   valid signup message (name trimmed) == ["Form looks good, Asha Rao. Account creation is coming next; you are not signed in."]
+SHOT signup-valid-local-message.png
+NOTE Switch to sign in: password cleared, errors cleared, no confirm field
+OK   sign-in fields == ["Email","Password"]
+OK   password after switching == ""
+OK   email kept == "asha@college.edu"
+OK   messages after switching == []
+OK   sign-in errors == ["Enter a valid email, like name@college.edu.","Enter your password."]
+SHOT signin-errors.png
+OK   errors after switching back == []
+OK   confirm empty == ""
+OK   Back action == "/"
+# exit code: 0
