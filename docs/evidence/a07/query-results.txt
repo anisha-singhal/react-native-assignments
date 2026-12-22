@@ -1,0 +1,148 @@
+-- Run on: local Supabase stack (Docker), psql as postgres, 2026-12-22
+SELECT id, name, image FROM public.category ORDER BY id;
+ id |      name       |                             image                              
+----+-----------------+----------------------------------------------------------------
+  1 | Stationery      | https://placehold.co/300x300/1E3A8A/FFFFFF/png?text=Stationery
+  2 | Snacks          | https://placehold.co/300x300/B45309/FFFFFF/png?text=Snacks
+  3 | Study Gear      | https://placehold.co/300x300/0F766E/FFFFFF/png?text=Study+Gear
+  4 | Bottles         | https://placehold.co/300x300/0369A1/FFFFFF/png?text=Bottles
+  5 | Room Essentials | https://placehold.co/300x300/7C3AED/FFFFFF/png?text=Room
+  6 | Lab Supplies    | https://placehold.co/300x300/475569/FFFFFF/png?text=Lab
+(6 rows)
+
+SELECT id, name, category_id, quantity, price FROM public.products ORDER BY id;
+ id |         name          | category_id |   quantity    | price  
+----+-----------------------+-------------+---------------+--------
+  1 | Spiral Notebook       |           1 | A5, 200 pages |  50.00
+  2 | Blue Gel Pen          |           1 | 1 pen         |  30.00
+  3 | Highlighter Set       |           1 | 4 colours     |  90.00
+  4 | Masala Peanuts        |           2 | 150 g         |  25.00
+  5 | Oat Cookies           |           2 | 200 g         |  80.00
+  6 | Instant Noodles Cup   |           2 | 70 g          |  45.00
+  7 | Protein Energy Bar    |           2 | 40 g          |  40.00
+  8 | Spiral Notebook       |           3 | A4, 300 pages |  95.00
+  9 | Scientific Calculator |           3 | 1 unit        | 650.00
+ 10 | Sticky Notes Cube     |           3 | 400 sheets    | 120.00
+ 11 | Steel Water Bottle    |           4 | 750 ml        | 349.00
+ 12 | Insulated Flask       |           4 | 500 ml        | 599.00
+ 13 | Laundry Bag           |           5 | 1 bag         | 199.00
+ 14 | Extension Board       |           5 | 4 sockets     | 399.00
+ 15 | Clothes Hangers       |           5 | Pack of 6     | 120.00
+(15 rows)
+
+SELECT p.id, p.name, p.quantity, p.price
+FROM public.products AS p
+WHERE p.category_id = (SELECT id FROM public.category WHERE name = 'Snacks')
+ORDER BY p.id;
+ id |        name         | quantity | price 
+----+---------------------+----------+-------
+  4 | Masala Peanuts      | 150 g    | 25.00
+  5 | Oat Cookies         | 200 g    | 80.00
+  6 | Instant Noodles Cup | 70 g     | 45.00
+  7 | Protein Energy Bar  | 40 g     | 40.00
+(4 rows)
+
+SELECT id, name, price FROM public.products WHERE name ILIKE '%NOTE%' ORDER BY id;
+ id |       name        | price  
+----+-------------------+--------
+  1 | Spiral Notebook   |  50.00
+  8 | Spiral Notebook   |  95.00
+ 10 | Sticky Notes Cube | 120.00
+(3 rows)
+
+SELECT id, name, price FROM public.products WHERE price < 100 ORDER BY price ASC, id;
+ id |        name         | price 
+----+---------------------+-------
+  4 | Masala Peanuts      | 25.00
+  2 | Blue Gel Pen        | 30.00
+  7 | Protein Energy Bar  | 40.00
+  6 | Instant Noodles Cup | 45.00
+  1 | Spiral Notebook     | 50.00
+  5 | Oat Cookies         | 80.00
+  3 | Highlighter Set     | 90.00
+  8 | Spiral Notebook     | 95.00
+(8 rows)
+
+SELECT id, name, price FROM public.products ORDER BY price ASC, id;
+ id |         name          | price  
+----+-----------------------+--------
+  4 | Masala Peanuts        |  25.00
+  2 | Blue Gel Pen          |  30.00
+  7 | Protein Energy Bar    |  40.00
+  6 | Instant Noodles Cup   |  45.00
+  1 | Spiral Notebook       |  50.00
+  5 | Oat Cookies           |  80.00
+  3 | Highlighter Set       |  90.00
+  8 | Spiral Notebook       |  95.00
+ 10 | Sticky Notes Cube     | 120.00
+ 15 | Clothes Hangers       | 120.00
+ 13 | Laundry Bag           | 199.00
+ 11 | Steel Water Bottle    | 349.00
+ 14 | Extension Board       | 399.00
+ 12 | Insulated Flask       | 599.00
+  9 | Scientific Calculator | 650.00
+(15 rows)
+
+SELECT p.id, p.name AS product, c.name AS category, p.price
+FROM public.products AS p
+JOIN public.category AS c ON c.id = p.category_id
+ORDER BY c.id, p.id;
+ id |        product        |    category     | price  
+----+-----------------------+-----------------+--------
+  1 | Spiral Notebook       | Stationery      |  50.00
+  2 | Blue Gel Pen          | Stationery      |  30.00
+  3 | Highlighter Set       | Stationery      |  90.00
+  4 | Masala Peanuts        | Snacks          |  25.00
+  5 | Oat Cookies           | Snacks          |  80.00
+  6 | Instant Noodles Cup   | Snacks          |  45.00
+  7 | Protein Energy Bar    | Snacks          |  40.00
+  8 | Spiral Notebook       | Study Gear      |  95.00
+  9 | Scientific Calculator | Study Gear      | 650.00
+ 10 | Sticky Notes Cube     | Study Gear      | 120.00
+ 11 | Steel Water Bottle    | Bottles         | 349.00
+ 12 | Insulated Flask       | Bottles         | 599.00
+ 13 | Laundry Bag           | Room Essentials | 199.00
+ 14 | Extension Board       | Room Essentials | 399.00
+ 15 | Clothes Hangers       | Room Essentials | 120.00
+(15 rows)
+
+SELECT c.id, c.name, COUNT(p.id) AS total_products
+FROM public.category AS c
+LEFT JOIN public.products AS p ON p.category_id = c.id
+GROUP BY c.id, c.name
+ORDER BY c.id;
+ id |      name       | total_products 
+----+-----------------+----------------
+  1 | Stationery      |              3
+  2 | Snacks          |              4
+  3 | Study Gear      |              3
+  4 | Bottles         |              2
+  5 | Room Essentials |              3
+  6 | Lab Supplies    |              0
+(6 rows)
+
+SELECT id, name, image FROM public.products
+WHERE name = 'Steel Water Bottle'
+  AND category_id = (SELECT id FROM public.category WHERE name = 'Bottles');
+ id |        name        |                                 image                                  
+----+--------------------+------------------------------------------------------------------------
+ 11 | Steel Water Bottle | https://placehold.co/300x300/0369A1/FFFFFF/png?text=Steel+Water+Bottle
+(1 row)
+
+UPDATE public.products
+SET image = 'https://placehold.co/300x300/0369A1/FFFFFF/png?text=Steel+Bottle+750ml'
+WHERE name = 'Steel Water Bottle'
+  AND category_id = (SELECT id FROM public.category WHERE name = 'Bottles')
+RETURNING id, name, image;
+ id |        name        |                                 image                                  
+----+--------------------+------------------------------------------------------------------------
+ 11 | Steel Water Bottle | https://placehold.co/300x300/0369A1/FFFFFF/png?text=Steel+Bottle+750ml
+(1 row)
+
+UPDATE 1
+SELECT id, name, image FROM public.products WHERE image LIKE '%Steel+Bottle+750ml%';
+ id |        name        |                                 image                                  
+----+--------------------+------------------------------------------------------------------------
+ 11 | Steel Water Bottle | https://placehold.co/300x300/0369A1/FFFFFF/png?text=Steel+Bottle+750ml
+(1 row)
+

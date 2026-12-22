@@ -26,6 +26,7 @@ npx tsc --noEmit        # type check
 | `assignment-4` | Typed products + filtering + reusable ProductCard | Done |
 | `assignment-5` | FlatList catalogue + empty / not-found states | Done |
 | `assignment-6` | Supabase relational schema | Code done; hosted-project run pending |
+| `assignment-7` | Seed campus catalogue + SQL exercises | Code done; hosted-project run pending |
 
 ---
 
@@ -247,3 +248,42 @@ category (1) ────< products (many)
 3. SQL Editor → paste `database/schema.sql` → Run (once only).
 4. SQL Editor → paste `database/constraint-tests.sql` → Run. Check the six `PASS` notices and `rowsecurity = true`.
 5. Screenshot the two tables in Table Editor (RLS badge visible) and the PASS output into `docs/evidence/a06/`.
+
+---
+
+## A7: Seed and query the campus catalogue
+
+**What I built**
+
+- [`database/seed.sql`](database/seed.sql) adds 6 categories and 15 products, the same campus catalogue as the app's arrays.
+  - Counts: Stationery 3, Snacks 4, Study Gear 3, Bottles 2, Room Essentials 3, Lab Supplies 0. Three categories have an odd count (3), for testing the grid later.
+  - Each product's `category_id` is looked up by joining on the category **name**. IDs are never hard-coded.
+  - The seed is re-runnable without duplicates: every insert is `INSERT … SELECT … WHERE NOT EXISTS`.
+  - I used `NOT EXISTS` instead of `ON CONFLICT DO NOTHING` because I tried `ON CONFLICT` first and found that a skipped conflicting row still uses up an identity value: Snacks became id 3 instead of 2. `NOT EXISTS` filters rows out before any ID is taken. `ORDER BY position` keeps the listed order, so a fresh project gets ids 1–6.
+  - Images are HTTPS placehold.co PNGs, marked as temporary placeholders.
+- [`database/queries.sql`](database/queries.sql) answers the exercises:
+  - all categories and all products
+  - products in one category, resolved by name
+  - case-insensitive `ILIKE` search
+  - products under ₹100, and all products sorted by price
+  - a `JOIN` to category names
+  - `LEFT JOIN … GROUP BY` counts, which keeps Lab Supplies with 0
+  - one targeted `UPDATE … WHERE name = … AND category_id = … RETURNING` followed by a verify `SELECT`
+
+**Verification so far (local Supabase stack in Docker, not my hosted project):** [seed-output.txt](docs/evidence/a07/seed-output.txt), [query-results.txt](docs/evidence/a07/query-results.txt)
+
+| Case | Observed on local stack |
+|------|-------------------------|
+| Manual insert + batch, no duplicates | Inserted "Stationery" by hand first, then ran `seed.sql` twice: still 6 categories / 15 products, ids 1–6 |
+| Every product has a valid category | `JOIN` returns all 15 products |
+| Odd-count category | Stationery, Study Gear, Room Essentials = 3 |
+| `ILIKE '%NOTE%'` | Spiral Notebook ×2, Sticky Notes Cube |
+| Price < 100, ascending | 8 rows, ₹25 → ₹95 |
+| Count per category | 3, 4, 3, 2, 3, **0** (Lab Supplies kept by LEFT JOIN) |
+| Targeted update | `UPDATE 1`; only Steel Water Bottle has the new image |
+
+**Still to do on my own Supabase project:**
+
+1. Table Editor → `category` → Insert row: name `Stationery`, image `https://placehold.co/300x300/1E3A8A/FFFFFF/png?text=Stationery` (leave `id` and `created_at` empty). Screenshot it. This is the "manual insertion".
+2. SQL Editor → run `database/seed.sql`. The output should show 6 categories with ids 1–6 and 15 products. If your ids differ, write them down; A9 depends on them.
+3. SQL Editor → run `database/queries.sql` one block at a time. Screenshot the results (no keys on screen) into `docs/evidence/a07/`.

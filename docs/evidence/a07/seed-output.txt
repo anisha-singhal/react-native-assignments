@@ -1,0 +1,45 @@
+-- Run on: local Supabase stack (Docker), psql as postgres, 2026-12-22
+-- Step 1: one manual insert (stands in for the Table Editor insert of 'Stationery')
+INSERT INTO public.category (name, image) VALUES ('Stationery', 'https://placehold.co/300x300/1E3A8A/FFFFFF/png?text=Stationery') RETURNING id, name;
+ id |    name    
+----+------------
+  1 | Stationery
+(1 row)
+
+INSERT 0 1
+-- Step 2: batch seed.sql
+INSERT 0 5
+INSERT 0 15
+ id |      name       
+----+-----------------
+  1 | Stationery
+  2 | Snacks
+  3 | Study Gear
+  4 | Bottles
+  5 | Room Essentials
+  6 | Lab Supplies
+(6 rows)
+
+ total_products 
+----------------
+             15
+(1 row)
+
+-- Step 3: seed.sql again (must not duplicate)
+INSERT 0 0
+INSERT 0 0
+ id |      name       
+----+-----------------
+  1 | Stationery
+  2 | Snacks
+  3 | Study Gear
+  4 | Bottles
+  5 | Room Essentials
+  6 | Lab Supplies
+(6 rows)
+
+ total_products 
+----------------
+             15
+(1 row)
+
