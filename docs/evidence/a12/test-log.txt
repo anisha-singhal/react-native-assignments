@@ -1,0 +1,16 @@
+# Automated check: Expo web (dev server) in headless Chrome, viewport 390x844
+# Steps: a12.json
+# Run at: 2026-12-22T06:16Z
+OK   start == "ADD"
+OK   after ADD == 1
+SHOT stepper-1.png
+OK   after + == 2
+OK   after - == 1
+OK   after - (row removed, ADD again) == "ADD"
+NOTE Rapid taps: ADD then + five times with no wait
+OK   Masala Peanuts after 5 rapid + == 6
+SHOT stepper-rapid-6.png
+OK   stepper taps did not navigate == "/category/2"
+OK   after navigating away and back == 6
+OK   Oat Cookies still ADD == "ADD"
+# exit code: 0

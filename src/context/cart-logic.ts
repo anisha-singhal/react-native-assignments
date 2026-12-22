@@ -17,3 +17,10 @@ export function addProduct(items: CartItem[], product: Product): CartItem[] {
 export function getCount(items: CartItem[], productId: string): number {
   return items.find((item) => item.product.id === productId)?.count ?? 0;
 }
+
+// Count - 1; a row that reaches 0 is removed (no invisible zero rows). Unknown id: nothing changes.
+export function decrementProduct(items: CartItem[], productId: string): CartItem[] {
+  return items
+    .map((item) => (item.product.id === productId ? { ...item, count: item.count - 1 } : item))
+    .filter((item) => item.count > 0);
+}

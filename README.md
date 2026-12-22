@@ -44,6 +44,7 @@ Without `.env` the app still opens and shows "Supabase is not configured…".
 | `assignment-9` | Expo SDK + live Home categories | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-10` | Live category products + robust grid | Done (tested on local Supabase); hosted-project run pending |
 | `assignment-11` | Shared cart foundation (Context) | Done |
+| `assignment-12` | ADD becomes a quantity selector | Done |
 
 ---
 
@@ -450,3 +451,27 @@ Schema: `category (1) ──< products (many)` via `products.category_id → cat
 | Same display name, different id → two rows | Study Gear "Spiral Notebook" count 1, Cart rows 2 ([screenshot](docs/evidence/a11/studygear-other-notebook.png)) |
 | Navigate across categories and back | Stationery still `[2,0,0]` |
 | No context error, empty initial state | Initial rows 0 / counts 0; opened all 6 categories with no page errors |
+
+---
+
+## A12: ADD becomes a quantity selector
+
+**What I built**
+
+- `decrementQuantity(productId)` in the provider calls `decrementProduct`: `map` takes one off the matching row, then `filter(item => item.count > 0)` drops rows that reach 0. A row is never kept at zero. An unknown id matches nothing, so the array comes back with the same rows.
+- `ProductCard` reads `getProductCount(product.id)` straight from context. It has no local count state, so every screen shows the same number.
+  - When the count is 0 it shows **ADD**; otherwise it shows **− count +**.
+  - The card now calls `addToCart` / `decrementQuantity` itself, so the `onAdd` prop is gone.
+- Accessibility: labels "Add X", "Add one more X", "Remove one X" and "n X in cart"; `hitSlop` enlarges the small buttons. The stepper fits a 320 px-wide phone. The card itself is not pressable, so tapping the stepper never navigates.
+- All updates are functional (`setCartItems(prev => …)`), so five fast taps are five separate updates and none are lost.
+- The temporary A11 "In cart" / "Cart rows" text is removed.
+
+**Tests:** `npm run test:cart` ([output](docs/evidence/a12/cart-logic-test.txt)) adds checks for: the full ADD → 2 → 1 → removed flow, an unknown-id decrement leaving the other rows unchanged, and five queued functional updates → 6. App run: [test-log.txt](docs/evidence/a12/test-log.txt)
+
+| Acceptance case | Observed |
+|-----------------|----------|
+| ADD → 1 → + → 2 → − → 1 → − → ADD | Oat Cookies: `ADD, 1, 2, 1, ADD` |
+| ADD then + five times quickly | Masala Peanuts = 6 ([screenshot](docs/evidence/a12/stepper-rapid-6.png)) |
+| Decrement unknown id | Unit test: rows unchanged |
+| Navigate away and back | Masala Peanuts still 6, Oat Cookies still ADD |
+| Narrow card | 320 px wide: stepper fits ([screenshot](docs/evidence/a12/stepper-small-phone.png)) |

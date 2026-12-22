@@ -4,7 +4,6 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -12,7 +11,6 @@ import { supabase } from '../../../utils/supabase';
 export default function CategoryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { cartItems, addToCart } = useCart();
 
   const [category, setCategory] = useState<Category | null>(null);
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -142,13 +140,11 @@ export default function CategoryScreen() {
             <Text style={styles.count}>
               {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
             </Text>
-            {/* Temporary A11 test output: number of distinct rows in the shared cart */}
-            <Text style={styles.count}>Cart rows: {cartItems.length}</Text>
           </View>
         }
         renderItem={({ item }) => (
           <View style={styles.cell}>
-            {item && <ProductCard product={item} onAdd={addToCart} />}
+            {item && <ProductCard product={item} />}
           </View>
         )}
         ListEmptyComponent={
